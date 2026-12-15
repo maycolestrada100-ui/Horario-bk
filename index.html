@@ -1,0 +1,2463 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horario BK-44 — Gestor Profesional Burger King</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .bk-title-font {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      color: #502314;
+    }
+
+    /* Main Printable Sheet */
+    .bk-sheet {
+      background: #ffffff;
+      border: 1px solid #94a3b8;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      padding: 12px 14px;
+      transform-origin: top center;
+    }
+
+    .bk-banner {
+      background: linear-gradient(90deg, #b45309 0%, #f59e0b 48%, #d97706 100%);
+      border-top: 2px solid #502314;
+      border-bottom: 2px solid #502314;
+      color: #111827;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .bk-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9px;
+      table-layout: fixed;
+    }
+
+    .bk-table th,
+    .bk-table td {
+      border: 1px solid #1e293b;
+      padding: 1.5px 2.5px;
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bk-table thead th {
+      background-color: #f3f4f6;
+      font-weight: 800;
+      text-align: center;
+      color: #111827;
+    }
+
+    .day-header-cell {
+      background-color: #e2e8f0 !important;
+      font-size: 10.5px !important;
+      font-weight: 800 !important;
+      padding: 2.5px 4px !important;
+    }
+
+    .sub-header-cell {
+      background-color: #f8fafc !important;
+      font-size: 8.5px !important;
+      font-weight: 700 !important;
+      padding: 1.5px 2px !important;
+    }
+
+    .station-label {
+      font-weight: 800;
+      font-size: 9px;
+      text-align: center;
+      white-space: normal !important;
+      line-height: 1.1;
+      padding: 2px 3px !important;
+      color: #111827;
+    }
+
+    /* Station Colors matching the BK-44 Excel Sheet */
+    .st-auto-hdr { background-color: #eab308; }
+    .st-auto-cell { background-color: #fef08a; }
+
+    .st-mostrador-hdr { background-color: #38bdf8; }
+    .st-mostrador-cell { background-color: #bae6fd; }
+
+    .st-bebidas-hdr { background-color: #7dd3fc; }
+    .st-bebidas-cell { background-color: #ffffff; }
+
+    .st-controlador-hdr { background-color: #d97706; color: #ffffff !important; }
+    .st-controlador-cell { background-color: #fed7aa; }
+
+    .st-papas-hdr { background-color: #22c55e; }
+    .st-papas-cell { background-color: #bbf7d0; }
+
+    .st-whopper-hdr { background-color: #f472b6; }
+    .st-whopper-cell { background-color: #fbcfe8; }
+
+    .st-meza-hdr { background-color: #c084fc; }
+    .st-meza-cell { background-color: #e9d5ff; }
+
+    .sheet-cell-edit {
+      cursor: pointer;
+      transition: filter 0.1s ease;
+    }
+    .sheet-cell-edit:hover {
+      filter: brightness(0.93);
+      box-shadow: inset 0 0 0 1.5px #2563eb;
+    }
+
+    .libres-box {
+      border: 1.5px solid #1e293b;
+      font-size: 9.5px;
+      background: #ffffff;
+    }
+
+    .control-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .control-table th,
+    .control-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 7px;
+    }
+    .control-table th {
+      background-color: #f1f5f9;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    /* Print Styling */
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 6mm;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #view-panel,
+      #view-payroll {
+        display: none !important;
+      }
+      #view-print {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .bk-sheet {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 100% !important;
+        transform: none !important;
+      }
+      .bk-table {
+        font-size: 8.5px !important;
+      }
+      .bk-banner,
+      .st-auto-hdr, .st-auto-cell,
+      .st-mostrador-hdr, .st-mostrador-cell,
+      .st-bebidas-hdr, .st-bebidas-cell,
+      .st-controlador-hdr, .st-controlador-cell,
+      .st-papas-hdr, .st-papas-cell,
+      .st-whopper-hdr, .st-whopper-cell,
+      .st-meza-hdr, .st-meza-cell,
+      .cdi-badge {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="no-print bg-[#502314] text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-[#FF8732] text-[#502314] font-extrabold flex items-center justify-center text-xs border-2 border-amber-200 shadow-inner shrink-0">
+          BK
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight tracking-tight">Gestor de Horario BK-44</h1>
+          <p class="text-[11px] text-amber-200/90 leading-tight">Panel inteligente, control de planilla y formato exacto de impresión</p>
+        </div>
+      </div>
+
+      <!-- 3 Main Views -->
+      <div class="flex items-center bg-[#3a190e] p-1 rounded-lg border border-white/10">
+        <button id="tab-panel" type="button" class="px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-[#FF8732] text-[#502314]">
+          1. Panel de Armado
+        </button>
+        <button id="tab-payroll" type="button" class="px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-amber-100 hover:text-white">
+          2. Planilla y Horas
+        </button>
+        <button id="tab-print" type="button" class="px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-amber-100 hover:text-white">
+          3. Vista Impresión BK-44
+        </button>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button id="btn-manage-roster" type="button" class="px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 font-semibold cursor-pointer transition">
+          Empleados
+        </button>
+        <button id="btn-weeks-modal" type="button" class="px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 font-semibold cursor-pointer transition">
+          Semanas / Respaldo
+        </button>
+        <button id="btn-export-csv" type="button" class="px-2.5 py-1.5 rounded-md bg-[#107C41] hover:bg-[#0d6534] font-semibold cursor-pointer transition">
+          Excel (.csv)
+        </button>
+        <button id="btn-print" type="button" class="px-3 py-1.5 rounded-md bg-[#D62300] hover:bg-[#b51d00] font-bold shadow cursor-pointer transition">
+          Imprimir / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- VIEW 1: PANEL DE ARMADO (Default on Open — Clean, Spacious, Button-Driven) -->
+  <main id="view-panel" class="no-print max-w-[980px] w-full mx-auto p-3 sm:p-5 space-y-4">
+
+    <!-- Top Config Strip -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="flex items-center gap-1.5 font-semibold text-gray-700">
+          Título:
+          <input id="input-title" type="text" class="border border-gray-300 rounded-md px-2 py-1 text-xs font-bold text-[#502314] w-32 focus:outline-none focus:ring-2 focus:ring-[#FF8732]" />
+        </label>
+        <label class="flex items-center gap-1.5 font-semibold text-gray-700">
+          Semana (Lunes):
+          <input id="input-week-start" type="date" class="border border-gray-300 rounded-md px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#FF8732]" />
+        </label>
+        <span id="panel-week-label" class="px-2.5 py-1 rounded-md bg-amber-100 text-amber-900 font-bold"></span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label class="flex items-center gap-1.5 font-semibold text-gray-700">
+          Tarifa (L/h):
+          <input id="input-rate" type="number" step="0.5" min="0" class="border border-gray-300 rounded-md px-2 py-1 text-xs font-bold w-16 text-right focus:outline-none focus:ring-2 focus:ring-[#FF8732]" />
+        </label>
+        <button id="btn-open-unassigned-modal" type="button" class="px-3 py-1.5 rounded-md bg-red-50 hover:bg-red-100 border border-red-200 text-red-800 font-bold cursor-pointer transition">
+          Faltan por poner (<span id="btn-unassigned-count">0</span>)
+        </button>
+        <button id="btn-open-control-modal" type="button" class="px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold cursor-pointer transition">
+          Ver Horas y Pago (<span id="btn-control-summary">0h</span>)
+        </button>
+        <button id="btn-save-week-snap" type="button" class="px-2.5 py-1.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold cursor-pointer transition">
+          Guardar Semana
+        </button>
+        <button id="btn-clear-day" type="button" class="px-2.5 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 font-semibold cursor-pointer transition">
+          Limpiar Día
+        </button>
+        <button id="btn-new-week" type="button" class="px-2.5 py-1 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer transition">
+          Nuevo Horario
+        </button>
+        <button id="btn-reset-data" type="button" class="text-gray-500 hover:text-gray-800 underline font-medium cursor-pointer">
+          Restaurar ejemplo
+        </button>
+      </div>
+    </div>
+
+    <!-- Day Selector Tabs -->
+    <div id="panel-day-tabs" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
+
+    <!-- Clean Single-Column Workspace -->
+    <div class="space-y-4">
+
+        <!-- Fast Shift Builder Card -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div class="bg-[#502314] text-white px-4 py-2.5 flex items-center justify-between">
+            <h2 id="builder-day-title" class="text-sm font-bold">Asignar turno — Lunes</h2>
+            <span id="builder-mode-badge" class="text-[11px] bg-white/15 px-2 py-0.5 rounded font-semibold text-amber-200">
+              Nombre → Área automática → Entrada + Horas
+            </span>
+          </div>
+
+          <form id="builder-form" class="p-4 space-y-3.5">
+            <!-- Conflict / Warning Alert Banner (Dynamic) -->
+            <div id="builder-warning" class="hidden px-3 py-2 rounded-lg text-xs font-semibold border"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- 1. Nombre -->
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">1. Nombre del Empleado</label>
+                <select id="builder-emp" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#FF8732]"></select>
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mt-1.5">
+                  <p id="builder-emp-hours-info" class="text-[11px] text-gray-500 font-medium"></p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1">
+                      <label class="text-[10px] font-bold text-gray-600">Tipo:</label>
+                      <select id="builder-emp-type" class="border border-gray-300 rounded px-1.5 py-0.5 text-[10px] font-bold bg-white">
+                        <option value="P">Permanente (8h)</option>
+                        <option value="PT">Temporal (Editable)</option>
+                      </select>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <label class="text-[10px] font-bold text-gray-600">Libre:</label>
+                      <select id="builder-dayoff" class="border border-gray-300 rounded px-1.5 py-0.5 text-[10px] font-bold bg-white">
+                        <option value="">Auto</option>
+                        <option value="0">Lunes</option>
+                        <option value="1">Martes</option>
+                        <option value="2">Miércoles</option>
+                        <option value="3">Jueves</option>
+                        <option value="4">Viernes</option>
+                        <option value="5">Sábado</option>
+                        <option value="6">Domingo</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. Área (Auto-filled!) -->
+              <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">2. Área / Estación (Automática)</label>
+                <select id="builder-station" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold text-gray-900 bg-amber-50/70 focus:outline-none focus:ring-2 focus:ring-[#FF8732]"></select>
+                <div class="flex items-center justify-between mt-1.5 text-[10px]">
+                  <button id="btn-save-emp-area" type="button" class="text-blue-700 hover:underline font-semibold cursor-pointer">Guardar área al empleado</button>
+                  <button id="btn-clear-emp-area" type="button" class="text-red-600 hover:underline font-semibold cursor-pointer">Quitar área fija</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Hora de Entrada + Horas = Salida Automática -->
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1">3. Hora de Entrada</label>
+                  <input id="builder-start" type="time" value="06:00" class="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-bold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#FF8732]" />
+                </div>
+
+                <div>
+                  <label id="builder-hrs-label" class="block text-xs font-bold text-gray-700 mb-1">4. Horas (TH)</label>
+                  <input id="builder-hours" type="number" step="0.5" min="0.5" max="16" value="8" class="w-full border border-gray-300 rounded-lg px-2.5 py-1.5 text-sm font-bold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#FF8732]" />
+                </div>
+
+                <div class="bg-white border-2 border-emerald-400 rounded-lg px-3 py-1.5 text-center shadow-sm">
+                  <div class="text-[10px] font-bold uppercase text-gray-500">Salida Automática</div>
+                  <div id="builder-auto-preview" class="text-sm font-extrabold text-[#107C41]">6:00AM-2:00PM (AM)</div>
+                </div>
+              </div>
+
+              <!-- Quick Time & Duration Chips -->
+              <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200">
+                <span class="text-[10px] font-bold text-gray-500 uppercase mr-1">Entradas:</span>
+                <button type="button" data-start="06:00" class="quick-start-btn px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-100 text-[11px] font-semibold cursor-pointer">6:00 AM</button>
+                <button type="button" data-start="07:00" class="quick-start-btn px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-100 text-[11px] font-semibold cursor-pointer">7:00 AM</button>
+                <button type="button" data-start="11:00" class="quick-start-btn px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-100 text-[11px] font-semibold cursor-pointer">11:00 AM</button>
+                <button type="button" data-start="12:00" class="quick-start-btn px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-100 text-[11px] font-semibold cursor-pointer">12:00 PM</button>
+                <button type="button" data-start="14:00" class="quick-start-btn px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-100 text-[11px] font-semibold cursor-pointer">2:00 PM</button>
+                <button type="button" data-start="15:00" class="quick-start-btn px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-100 text-[11px] font-semibold cursor-pointer">3:00 PM</button>
+                <button type="button" data-start="16:00" class="quick-start-btn px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-100 text-[11px] font-semibold cursor-pointer">4:00 PM</button>
+                <button type="button" data-start="17:00" class="quick-start-btn px-2 py-0.5 rounded bg-white border border-gray-300 hover:bg-amber-100 text-[11px] font-semibold cursor-pointer">5:00 PM</button>
+              </div>
+
+              <div id="quick-hrs-row" class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold text-gray-500 uppercase mr-1">Horas:</span>
+                <button type="button" data-hrs="8" class="quick-hrs-btn px-2.5 py-0.5 rounded bg-white border border-gray-300 hover:bg-emerald-100 text-[11px] font-bold cursor-pointer">8 hrs</button>
+                <button type="button" data-hrs="7" class="quick-hrs-btn px-2.5 py-0.5 rounded bg-white border border-gray-300 hover:bg-emerald-100 text-[11px] font-bold cursor-pointer">7 hrs</button>
+                <button type="button" data-hrs="6" class="quick-hrs-btn px-2.5 py-0.5 rounded bg-white border border-gray-300 hover:bg-emerald-100 text-[11px] font-bold cursor-pointer">6 hrs</button>
+                <button type="button" data-hrs="4" class="quick-hrs-btn px-2.5 py-0.5 rounded bg-white border border-gray-300 hover:bg-emerald-100 text-[11px] font-bold cursor-pointer">4 hrs</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button id="btn-copy-prev-day" type="button" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">
+                Copiar del día anterior
+              </button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="btn-mark-free-today" type="button" class="px-2.5 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer transition">
+                  LIBRE
+                </button>
+                <button id="btn-mark-holiday-today" type="button" class="px-2.5 py-2 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-bold cursor-pointer transition">
+                  Feriado
+                </button>
+                <button id="btn-mark-vacation-today" type="button" class="px-2.5 py-2 rounded-lg bg-purple-200 hover:bg-purple-300 text-purple-950 text-xs font-bold cursor-pointer transition">
+                  Vacaciones
+                </button>
+                <button id="btn-open-week-modal" type="button" class="px-3 py-2 rounded-lg bg-[#502314] hover:bg-[#3b190e] text-white text-xs font-bold shadow cursor-pointer transition">
+                  Aplicar a la semana
+                </button>
+                <button id="btn-submit-shift" type="submit" class="px-4 py-2 rounded-lg bg-[#D62300] hover:bg-[#b51d00] text-white text-xs font-extrabold shadow cursor-pointer transition">
+                  + Agregar
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Assigned Shifts for Selected Day -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-2.5 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <h3 id="day-list-title" class="text-xs font-extrabold uppercase text-gray-700">Turnos asignados — Lunes</h3>
+              <span id="day-coverage-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800"></span>
+            </div>
+            <span id="day-list-total" class="text-xs font-extrabold text-[#502314]">0 hrs</span>
+          </div>
+          <div id="day-assigned-list" class="divide-y divide-gray-100"></div>
+          <div id="day-libres-banner" class="px-4 py-2.5 bg-amber-50/80 border-t border-amber-200 text-xs text-gray-800"></div>
+        </div>
+    </div>
+  </main>
+
+  <!-- VIEW 2: PLANILLA Y HORAS POR EMPLEADO -->
+  <section id="view-payroll" class="hidden no-print max-w-[1200px] w-full mx-auto p-3 sm:p-5 space-y-4">
+    <div id="payroll-capture-card" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div class="bg-[#502314] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Resumen Detallado de Planilla y Horas Semanales</h2>
+          <p id="payroll-subtitle" class="text-[11px] text-amber-200"></p>
+        </div>
+        <div class="no-print flex flex-wrap items-center gap-2 text-xs">
+          <span class="bg-white/15 px-2.5 py-1 rounded font-bold">Tarifa: <span id="payroll-rate-badge">L. 78.00</span>/h</span>
+          <button id="btn-payroll-img" type="button" class="px-3 py-1.5 rounded bg-[#D62300] hover:bg-[#b51d00] font-bold cursor-pointer">
+            Imagen / PDF Planilla
+          </button>
+          <button id="btn-export-payroll-csv" type="button" class="px-3 py-1.5 rounded bg-[#107C41] hover:bg-[#0d6534] font-bold cursor-pointer">
+            Excel (.csv)
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Table (no horizontal scroll) -->
+      <div class="hidden md:block">
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-100 border-b border-gray-300 text-gray-700 font-bold">
+              <th class="py-2.5 px-3 text-left">Empleado</th>
+              <th class="py-2.5 px-2 text-center">Tipo</th>
+              <th class="py-2.5 px-2 text-left">Área Fija</th>
+              <th class="py-2.5 px-2 text-center">Libre</th>
+              <th class="py-2.5 px-2 text-center">Días</th>
+              <th class="py-2.5 px-2 text-right">Horas</th>
+              <th class="py-2.5 px-2 text-right">Estado</th>
+              <th class="py-2.5 px-3 text-right">Pago (L)</th>
+            </tr>
+          </thead>
+          <tbody id="payroll-tbody" class="divide-y divide-gray-200"></tbody>
+          <tfoot id="payroll-tfoot" class="bg-[#F5EBDC] font-extrabold text-[#502314] border-t-2 border-[#502314]"></tfoot>
+        </table>
+      </div>
+
+      <!-- Mobile / Narrow Panel Vertical Cards (scrolls ONLY vertically) -->
+      <div id="payroll-cards" class="md:hidden divide-y divide-gray-200"></div>
+      <div id="payroll-cards-total" class="md:hidden bg-[#F5EBDC] border-t-2 border-[#502314] px-4 py-3 flex items-center justify-between text-xs font-extrabold text-[#502314]"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: EXACT PRINTABLE BK-44 SHEET -->
+  <section id="view-print" class="hidden max-w-[1100px] w-full mx-auto p-2 sm:p-4">
+    <div class="no-print mb-2.5 flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs">
+      <span class="font-semibold text-amber-900">Vista previa exacta de impresión. Haz clic en cualquier celda si necesitas ajustar un texto rápido.</span>
+      <div class="flex items-center gap-2">
+        <button id="btn-back-to-panel" type="button" class="px-3 py-1 rounded bg-[#502314] text-white font-bold cursor-pointer">
+          ← Volver al Panel
+        </button>
+      </div>
+    </div>
+
+    <div id="bk-sheet" class="bk-sheet w-full">
+      <!-- Top Logo & Title Header -->
+      <div class="relative flex items-center justify-between mb-1 px-1">
+        <svg class="w-24 h-12 shrink-0" viewBox="0 0 100 50" preserveAspectRatio="none">
+          <polygon points="0,48 95,48 65,36 0,36" fill="#d97706"/>
+          <polygon points="0,34 62,34 45,24 0,24" fill="#b91c1c"/>
+          <polygon points="0,22 42,22 28,13 0,13" fill="#15803d"/>
+          <polygon points="0,11 26,11 14,3 0,3" fill="#f59e0b"/>
+        </svg>
+
+        <h2 id="sheet-title-display" class="bk-title-font text-2xl sm:text-3xl tracking-wide text-center">
+          Horario BK-44
+        </h2>
+
+        <div class="w-11 h-11 rounded-full bg-[#f59e0b] border-2 border-[#502314] flex flex-col items-center justify-center leading-none shadow-sm shrink-0">
+          <span class="text-[8px] font-black text-[#D62300] tracking-tighter">BURGER</span>
+          <span class="text-[9px] font-black text-[#D62300] tracking-tighter">KING</span>
+        </div>
+      </div>
+
+      <!-- Week Banner -->
+      <div id="week-banner" class="bk-banner text-center text-xs sm:text-sm py-1 mb-1.5 uppercase">
+        SEMANA DEL 14 al 20 de diciembre de 2026
+      </div>
+
+      <!-- TIER 1: Lunes, Martes, Miércoles, Jueves -->
+      <div class="overflow-x-auto">
+        <table id="tier1-table" class="bk-table">
+          <colgroup>
+            <col style="width: 72px;" />
+            <col style="width: 56px;" /><col style="width: 20px;" /><col style="width: 90px;" /><col style="width: 22px;" />
+            <col style="width: 56px;" /><col style="width: 20px;" /><col style="width: 90px;" /><col style="width: 22px;" />
+            <col style="width: 56px;" /><col style="width: 20px;" /><col style="width: 90px;" /><col style="width: 22px;" />
+            <col style="width: 56px;" /><col style="width: 20px;" /><col style="width: 90px;" /><col style="width: 22px;" />
+          </colgroup>
+          <thead id="tier1-thead"></thead>
+          <tbody id="tier1-tbody"></tbody>
+          <tfoot id="tier1-tfoot"></tfoot>
+        </table>
+      </div>
+
+      <!-- TIER 1 LIBRES ROW -->
+      <div id="tier1-libres" class="grid grid-cols-4 gap-2 mt-1 mb-3 pl-[72px]"></div>
+
+      <!-- TIER 2: Viernes, Sábado, Domingo + BK Logo & Weekly Hours -->
+      <div class="overflow-x-auto">
+        <div class="flex items-start gap-3">
+          <div class="flex-1 min-w-0">
+            <table id="tier2-table" class="bk-table">
+              <colgroup>
+                <col style="width: 72px;" />
+                <col style="width: 60px;" /><col style="width: 22px;" /><col style="width: 92px;" /><col style="width: 24px;" />
+                <col style="width: 60px;" /><col style="width: 22px;" /><col style="width: 92px;" /><col style="width: 24px;" />
+                <col style="width: 60px;" /><col style="width: 22px;" /><col style="width: 92px;" /><col style="width: 24px;" />
+              </colgroup>
+              <thead id="tier2-thead"></thead>
+              <tbody id="tier2-tbody"></tbody>
+              <tfoot id="tier2-tfoot"></tfoot>
+            </table>
+
+            <!-- TIER 2 LIBRES ROW -->
+            <div id="tier2-libres" class="grid grid-cols-3 gap-2 mt-1 pl-[72px]"></div>
+          </div>
+
+          <!-- Bottom Right BK Logo + Weekly Total Box -->
+          <div class="w-44 shrink-0 flex flex-col items-center justify-between pt-4 space-y-4">
+            <div class="w-24 h-24 rounded-full bg-[#f5ebdc] border-4 border-[#d97706] flex flex-col items-center justify-center shadow-sm relative">
+              <div class="w-20 h-4 bg-[#f59e0b] rounded-t-full mb-0.5"></div>
+              <span class="text-sm font-black text-[#D62300] leading-none">BURGER</span>
+              <span class="text-sm font-black text-[#D62300] leading-none">KING</span>
+              <div class="w-20 h-3 bg-[#f59e0b] rounded-b-full mt-0.5"></div>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-[9px] text-gray-600 font-semibold">
+              <span class="w-4 h-4 rounded-full border border-black flex items-center justify-center font-bold text-[10px]">C</span>
+              <span>All Rights Reserved</span>
+            </div>
+
+            <div class="w-full border-2 border-black text-center">
+              <div id="sheet-weekly-hours" class="text-base font-extrabold py-1 border-b border-black bg-white">
+                449
+              </div>
+              <div class="text-[10px] font-bold uppercase py-0.5 bg-gray-100 border-b border-black">
+                HORAS SEMANAL
+              </div>
+              <div class="h-4 border-b border-gray-400"></div>
+              <div class="h-4"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal: Faltan por poner -->
+  <div id="modal-unassigned" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
+      <div class="bg-[#502314] text-white px-4 py-3 flex items-center justify-between">
+        <h3 id="unassigned-title" class="text-xs font-bold">Faltan por poner hoy</h3>
+        <button id="btn-close-unassigned-modal" type="button" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-gray-700">Sin turno ni estado asignado hoy (clic para elegir):</span>
+          <span id="unassigned-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800"></span>
+        </div>
+        <div id="unassigned-today-list" class="flex flex-wrap gap-1.5"></div>
+        <div class="border-t border-gray-200 pt-3">
+          <div class="text-[11px] font-bold uppercase text-gray-500 mb-1.5">Días sin turno en la semana por persona (clic en un día para ir):</div>
+          <div id="unassigned-week-summary" class="space-y-1.5 max-h-60 overflow-y-auto pr-1 text-[11px]"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ver Horas y Pago -->
+  <div id="modal-control" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden border border-gray-200">
+      <div class="bg-[#502314] text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-xs font-bold">Control de Horas y Pago Semanal</h3>
+        <button id="btn-close-control-modal" type="button" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 max-h-[82vh] overflow-y-auto">
+        <div id="control-capture-area" class="space-y-3 bg-white p-2 rounded">
+        <table class="control-table">
+          <thead>
+            <tr>
+              <th class="text-left">Día</th>
+              <th class="text-right">HORAS P</th>
+              <th class="text-right">Horas parti.</th>
+              <th class="text-right">Total Día</th>
+            </tr>
+          </thead>
+          <tbody id="control-daily-tbody"></tbody>
+          <tfoot id="control-daily-tfoot"></tfoot>
+        </table>
+
+        <table class="control-table">
+          <thead>
+            <tr>
+              <th>Monto Pagar</th>
+              <th>Venta Presup (L)</th>
+              <th>Porcentaje</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td id="budget-pay" class="font-extrabold text-[#107C41] text-center">L. 0.00</td>
+              <td class="text-center">
+                <input id="input-sales-budget" type="number" step="100" min="0" class="w-24 border border-gray-300 rounded px-1.5 py-0.5 text-right font-semibold text-xs" />
+              </td>
+              <td id="budget-pct" class="font-bold text-center">0.0%</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="flex items-center justify-between text-[11px] bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          <span class="font-bold text-amber-900">HORAS AUTORIZADAS:</span>
+          <div class="flex items-center gap-2">
+            <input id="input-auth-hours" type="number" min="0" class="w-16 border border-amber-300 rounded px-1.5 py-0.5 text-right font-bold bg-white" />
+            <span id="auth-diff-badge" class="font-bold"></span>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-gray-800">Horas por Empleado (Clic para elegir)</span>
+            <span class="text-[10px] text-gray-500">Azul: Permanente | Verde: Temporal</span>
+          </div>
+          <div id="control-employees-list" class="grid grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-1"></div>
+        </div>
+
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gray-200">
+          <button id="btn-control-img" type="button" class="px-3 py-1.5 rounded-lg bg-[#D62300] hover:bg-[#b51d00] text-white text-xs font-bold cursor-pointer">
+            Enviar Horas como Imagen / PDF
+          </button>
+          <button id="btn-go-print-view" type="button" class="text-xs font-bold text-[#D62300] hover:underline cursor-pointer">
+            Ir a Vista Impresión →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Manage Employees & Default Areas + Type + Day Off -->
+  <div id="modal-roster" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full overflow-hidden border border-gray-200">
+      <div class="bg-[#502314] text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold">Administrar Empleados</h3>
+          <p class="text-[11px] text-amber-200">Asigna si es Permanente (8h) o Temporal, su área fija, día libre, o agrega y quita personal</p>
+        </div>
+        <button id="btn-close-roster-modal" type="button" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="grid grid-cols-12 gap-2 px-2.5 text-[10px] font-bold uppercase text-gray-500">
+          <div class="col-span-3">Nombre</div>
+          <div class="col-span-3">Área Fija</div>
+          <div class="col-span-3">Tipo</div>
+          <div class="col-span-2">Día Libre</div>
+          <div class="col-span-1 text-right">Quitar</div>
+        </div>
+        <div id="roster-modal-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+
+        <form id="form-add-emp" class="border-t border-gray-200 pt-3 space-y-2 bg-slate-50 -mx-4 -mb-4 p-4">
+          <div class="text-xs font-extrabold text-[#502314]">Agregar nuevo empleado</div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <input id="new-emp-name" type="text" placeholder="Nombre (ej. CARLOS)" required class="sm:col-span-4 border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs uppercase font-bold bg-white" />
+            <select id="new-emp-station" class="sm:col-span-3 border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white"></select>
+            <select id="new-emp-type" class="sm:col-span-3 border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+              <option value="P">Permanente (8h)</option>
+              <option value="PT">Temporal</option>
+            </select>
+            <button type="submit" class="sm:col-span-2 px-3 py-1.5 rounded-lg bg-[#D62300] hover:bg-[#b51d00] text-white text-xs font-extrabold cursor-pointer">
+              + Agregar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Saved Weeks & JSON Backup -->
+  <div id="modal-weeks" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+      <div class="bg-[#502314] text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-xs font-bold">Semanas Guardadas y Respaldo</h3>
+        <button id="btn-close-weeks-modal" type="button" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-4 text-xs">
+        <div>
+          <div class="font-bold text-gray-700 mb-1.5">Historial de semanas guardadas:</div>
+          <div id="saved-weeks-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+        <div class="border-t border-gray-200 pt-3 flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-export-json" type="button" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold cursor-pointer">
+            Descargar Respaldo (.json)
+          </button>
+          <label class="px-3 py-1.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold cursor-pointer">
+            Cargar Respaldo (.json)
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Apply Same Shift to Whole Week -->
+  <div id="modal-apply-week" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+      <div class="bg-[#502314] text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-xs font-bold">Aplicar mismo horario a toda la semana</h3>
+        <button id="btn-close-apply-week" type="button" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div id="apply-week-summary" class="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1 text-gray-800"></div>
+
+        <div>
+          <label class="block font-bold text-gray-700 mb-1">Elige su día libre de la semana:</label>
+          <select id="apply-week-dayoff" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold bg-white">
+            <option value="0">Lunes</option>
+            <option value="1">Martes</option>
+            <option value="2">Miércoles</option>
+            <option value="3">Jueves</option>
+            <option value="4">Viernes</option>
+            <option value="5">Sábado</option>
+            <option value="6">Domingo</option>
+            <option value="">Ninguno (los 7 días)</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-apply-week" type="button" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold cursor-pointer">Cancelar</button>
+          <button id="btn-confirm-apply-week" type="button" class="px-4 py-1.5 rounded-lg bg-[#D62300] hover:bg-[#b51d00] text-white font-extrabold shadow cursor-pointer">Aplicar a la semana</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Safe Export (Android/WebView Crash-Proof) -->
+  <div id="modal-export" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
+      <div class="bg-[#107C41] text-white px-4 py-3 flex items-center justify-between">
+        <h3 id="export-modal-title" class="text-xs font-bold">Exportar para Excel</h3>
+        <button id="btn-close-export-modal" type="button" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <p class="text-gray-600">Copia los datos para pegarlos directo en Excel / Google Sheets, o descárgalo si estás en PC:</p>
+        <textarea id="export-preview-text" readonly rows="8" class="w-full border border-gray-300 rounded-lg p-2 font-mono text-[11px] bg-slate-50 text-gray-800"></textarea>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button id="btn-share-export" type="button" class="px-3.5 py-2 rounded-lg bg-[#107C41] hover:bg-[#0d6534] text-white font-bold cursor-pointer">
+            Compartir / Abrir en Excel
+          </button>
+          <button id="btn-copy-export" type="button" class="px-3.5 py-2 rounded-lg bg-[#502314] hover:bg-[#3b190e] text-white font-bold cursor-pointer">
+            Copiar tabla
+          </button>
+          <a id="btn-download-data-uri" href="#" download="archivo.csv" class="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-white font-bold cursor-pointer">
+            Descargar .csv
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: PDF / Imagen para Teléfono y PC -->
+  <div id="modal-pdf" class="no-print fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full overflow-hidden border border-gray-200">
+      <div class="bg-[#D62300] text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-xs font-bold">Horario BK-44 listo para Enviar o Imprimir</h3>
+        <button id="btn-close-pdf-modal" type="button" class="text-white/80 hover:text-white font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <p id="pdf-status-text" class="text-gray-600 font-medium">Generando vista de hoja BK-44...</p>
+        <div id="pdf-preview-wrap" class="border border-gray-300 rounded-lg bg-slate-100 max-h-[55vh] overflow-auto flex justify-center p-2">
+          <img id="pdf-preview-img" alt="Vista previa BK-44" class="max-w-full h-auto shadow" />
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button id="btn-share-pdf" type="button" class="px-3.5 py-2 rounded-lg bg-[#107C41] hover:bg-[#0d6534] text-white font-bold cursor-pointer">
+            Compartir / Enviar (WhatsApp / PDF)
+          </button>
+          <a id="btn-download-pdf" href="#" download="Horario_BK44.pdf" class="px-3.5 py-2 rounded-lg bg-[#502314] hover:bg-[#3b190e] text-white font-bold cursor-pointer">
+            Descargar PDF (PC)
+          </a>
+          <button id="btn-native-print" type="button" class="px-3.5 py-2 rounded-lg bg-[#D62300] hover:bg-[#b51d00] text-white font-bold cursor-pointer">
+            Imprimir (Navegador)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Action -->
+  <div id="modal-confirm" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border border-gray-200 p-4 space-y-3">
+      <h3 id="confirm-title" class="font-bold text-sm text-gray-900">Confirmar</h3>
+      <p id="confirm-msg" class="text-xs text-gray-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-confirm-cancel" type="button" class="px-3 py-1.5 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold cursor-pointer">Cancelar</button>
+        <button id="btn-confirm-ok" type="button" class="px-3 py-1.5 rounded bg-[#D62300] hover:bg-[#b51d00] text-white text-xs font-bold cursor-pointer">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="no-print fixed bottom-4 right-4 bg-gray-900 text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity z-50"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'bk44_pro_schedule_v3';
+      const WEEKS_KEY = 'bk44_saved_weeks_v1';
+      const DAYS = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo'];
+
+      const STATIONS = [
+        { id: 'auto', name: 'Caja de Auto', slots: 2, hdrCls: 'st-auto-hdr', cellCls: 'st-auto-cell' },
+        { id: 'mostrador', name: 'Caja de Mostrador', slots: 2, hdrCls: 'st-mostrador-hdr', cellCls: 'st-mostrador-cell' },
+        { id: 'bebidas', name: 'Bebidas y Postres', slots: 2, hdrCls: 'st-bebidas-hdr', cellCls: 'st-bebidas-cell' },
+        { id: 'controlador', name: 'Controlador y Entrega', slots: 2, hdrCls: 'st-controlador-hdr', cellCls: 'st-controlador-cell' },
+        { id: 'papas', name: 'Papas y Freido', slots: 2, hdrCls: 'st-papas-hdr', cellCls: 'st-papas-cell' },
+        { id: 'whopper', name: 'Whopper/ Hamburger.', slots: 4, hdrCls: 'st-whopper-hdr', cellCls: 'st-whopper-cell' },
+        { id: 'meza', name: 'Meza Especiales', slots: 2, hdrCls: 'st-meza-hdr', cellCls: 'st-meza-cell' }
+      ];
+
+      function slot(op, th, time, code) {
+        return { op: op || '', th: th ? Number(th) : 0, time: time || '', code: code || '' };
+      }
+
+      function createDefaultState() {
+        const roster = [
+          { name: 'DANILO', type: 'P', defaultStation: 'auto', dayOff: '' },
+          { name: 'DANELY', type: 'P', defaultStation: 'auto', dayOff: '' },
+          { name: 'FAVIOLA', type: 'P', defaultStation: 'auto', dayOff: '' },
+          { name: 'SURY', type: 'P', defaultStation: 'mostrador', dayOff: '' },
+          { name: 'MICHEL', type: 'PT', defaultStation: 'mostrador', dayOff: '' },
+          { name: 'MAICOL', type: 'P', defaultStation: 'meza', dayOff: '' },
+          { name: 'JAVIER', type: 'P', defaultStation: 'meza', dayOff: '' },
+          { name: 'JAIME', type: 'PT', defaultStation: 'whopper', dayOff: '' },
+          { name: 'JOSUE', type: 'PT', defaultStation: 'whopper', dayOff: '' },
+          { name: 'JOSTIN', type: 'PT', defaultStation: 'whopper', dayOff: '' },
+          { name: 'YOSTIN', type: 'PT', defaultStation: 'whopper', dayOff: '' },
+          { name: 'GERENTE', type: 'P', defaultStation: 'controlador', dayOff: '' }
+        ];
+
+        const grid = [
+          {
+            auto: [slot('DANILO', 8, '7:00AM-3:00PM', 'AM'), slot('DANELY', 8, '3:00PM-11:00PM', 'PM')],
+            mostrador: [slot('SURY', 8, '6:00AM-3:00PM', 'AM'), slot('MICHEL', 8, '3:00PM-11:00PM', 'PM')],
+            bebidas: [slot('', 0, '08:00AM-04:00PM', 'AM'), slot('', 0, '3:00AM-11:00PM', 'PM')],
+            controlador: [slot('GERENTE', 0, '12:00AM-8:00PM', 'AM'), slot('GERENTE', 0, '3:00PM-11:00PM', 'PM')],
+            papas: [slot('', 0, '06:00AM-11:00AM', 'AM'), slot('', 0, '3:00PM-07:00PM', 'PM')],
+            whopper: [
+              slot('', 0, '6:00AM-10:00PM', 'AM'),
+              slot('', 0, '3:00AM-11:00PM', 'PM'),
+              slot('JAIME', 7, '4:00PM-11:00PM', 'AM'),
+              slot('YOSTIN', 6, '5:00PM-11:00PM', 'PM')
+            ],
+            meza: [slot('MAICOL', 8, '6:00AM-2:00PM', 'AM'), slot('JAVIER', 8, '11:00PM-7:00PM', 'PM')]
+          },
+          {
+            auto: [slot('FAVIOLA', 8, '7:00AM-3:00PM', 'AM'), slot('DANELY', 8, '3:00PM-11:00PM', 'PM')],
+            mostrador: [slot('SURY', 8, '6:00AM-3:00PM', 'AM'), slot('DANELY', 8, '3:00PM-11:00PM', 'PM')],
+            bebidas: [slot('', 0, '12:00AM-5:00PM', 'AM'), slot('', 0, '3:00AM-11:00PM', 'INT')],
+            controlador: [slot('GERENTE', 0, '11:00AM-07:00PM', 'INT'), slot('GERENTE', 0, '3:00PM-10:00PM', 'PM')],
+            papas: [slot('', 0, '4:00AM-9:00PM', 'AM'), slot('', 0, '4:00PM-9:00PM', 'PM')],
+            whopper: [
+              slot('', 0, '6:00AM-10:00PM', 'IN'),
+              slot('JOSUE', 6, '5:00PM-11:00PM', 'INT'),
+              slot('JOSTIN', 7, '4:00PM-11:00PM', 'PM'),
+              slot('JAIME', 6, '5:00PM-11:00PM', 'PM')
+            ],
+            meza: [slot('MAICOL', 8, '6:00AM-2:00PM', 'AM'), slot('DANILO', 8, '11:00PM-7:00PM', 'PM')]
+          },
+          {
+            auto: [slot('FAVIOLA', 8, '7:00AM-3:00PM', 'AM'), slot('MICHEL', 8, '3:00PM-11:00PM', 'PM')],
+            mostrador: [slot('SURY', 8, '6:00AM-3:00PM', 'AM'), slot('DANELY', 8, '3:00PM-11:00PM', 'PM')],
+            bebidas: [slot('', 0, '2:00AM-7:00PM', 'AM'), slot('', 0, '3:00AM-11:00PM', 'INT')],
+            controlador: [slot('GERENTE', 0, '12:00AM-8:00PM', 'INT'), slot('GERENTE', 0, '3:00PM-11:00PM', 'PM')],
+            papas: [slot('', 0, '06:00AM-12:00AM', 'AM'), slot('', 0, '6:00AM-12:00PM', 'PM')],
+            whopper: [
+              slot('', 0, '6:00AM-10:00PM', 'N'),
+              slot('', 0, '5:00AM-11:00PM', 'INT'),
+              slot('JOSTIN', 7, '4:00AM-11:00PM', 'PM'),
+              slot('JOSUE', 6, '5:00PM-11:00PM', 'PM')
+            ],
+            meza: [slot('MAICOL', 8, '06:00PM-2:00PM', 'AM'), slot('JOSUE', 8, '1:00PM-5:00PM', 'PM')]
+          },
+          {
+            auto: [slot('SURY', 8, '7:00AM-3:00PM', 'AM'), slot('DANELY', 8, '3:00PM-11:00PM', 'PM')],
+            mostrador: [slot('FAVIOLA', 8, '6:00AM-3:00PM', 'AM'), slot('DANILO', 8, '3:00PM-11:00PM', 'PM')],
+            bebidas: [slot('', 0, '1:00AM-7:00PM', ''), slot('', 0, '3:00AM-11:00PM', '')],
+            controlador: [slot('GERENTE', 0, '12:00AM-8:00PM', ''), slot('GERENTE', 0, '3:00PM-10:00PM', '')],
+            papas: [slot('', 0, '00AM-2:00PM', ''), slot('', 0, '6:00AM-12:00PM', '')],
+            whopper: [
+              slot('', 0, '5:00pm-11:00pm', ''),
+              slot('JOSUE', 6, '5:00pm-11:00pm', ''),
+              slot('JOSTIN', 7, '4:00PM-11:00PM', ''),
+              slot('JAIME', 6, '5:00PM-11:00PM', '')
+            ],
+            meza: [slot('MAICOL', 8, '6:00AM-2:00PM', ''), slot('DANILO', 8, '9:00PM-5:00PM', '')]
+          },
+          {
+            auto: [slot('FAVIOLA', 8, '7:00AM-3:00PM', 'AM'), slot('DANELY', 8, '3:00PM-11:00PM', 'PM')],
+            mostrador: [slot('SURY', 8, '6:00AM-3:00PM', 'AM'), slot('MICHEL', 8, '3:00PM-11:00PM', 'PM')],
+            bebidas: [slot('', 0, '09:00AM-5:00PM', 'AM'), slot('', 0, '3:00AM-07:00PM', 'INT')],
+            controlador: [slot('GERENTE', 0, '12:00AM-8:00PM', 'INT'), slot('GERENTE', 0, '3:00PM-10:00PM', 'PM')],
+            papas: [slot('', 0, '6:00AM-12:00AM', 'AM'), slot('', 0, '6:00AM-12:00PM', 'PM')],
+            whopper: [
+              slot('', 0, '6:00PM-10:00PM', 'N'),
+              slot('JOSUE', 7, '4:00PM-11:00PM', 'INT'),
+              slot('JOSTIN', 6, '5:00PM-11:00PM', 'PM'),
+              slot('JAIME', 6, '5:00PM-11:00PM', 'PM')
+            ],
+            meza: [slot('DANILO', 8, '6:00AM-2:00PM', 'AM'), slot('JAVIER', 6, '10:00PM-6:00PM', 'PM')]
+          },
+          {
+            auto: [slot('DANILO', 8, '7:00AM-3:00PM', 'AM'), slot('DANELY', 8, '3:00PM-11:00PM', 'PM')],
+            mostrador: [slot('FAVIOLA', 8, '6:00AM-3:00PM', 'AM'), slot('MICHEL', 8, '3:00PM-11:00PM', 'PM')],
+            bebidas: [slot('', 0, '3:00AM-8:00PM', 'AM'), slot('', 0, '4:00AM-10:00PM', 'INT')],
+            controlador: [slot('GERENTE', 0, '12:00AM-8:00PM', 'INT'), slot('GERENTE', 0, '3:00PM-11:00PM', 'PM')],
+            papas: [slot('', 0, '06:00AM-12:00AM', 'AM'), slot('', 0, '6:00AM-12:00PM', 'PM')],
+            whopper: [
+              slot('', 0, '4:00PM-10:00PM', 'N'),
+              slot('', 0, '4:00PM-11:00PM', 'INT'),
+              slot('JAIME', 6, '5:00pm-11:00pm', 'PM'),
+              slot('JOSUE', 7, '4:00PM-11:00PM', 'PM')
+            ],
+            meza: [slot('MAICOL', 8, '6:00AM-2:00PM', 'AM'), slot('JAVIER', 8, '11:00PM-7:00PM', 'PM')]
+          },
+          {
+            auto: [slot('SURY', 8, '7:00AM-3:00PM', 'AM'), slot('JAVIER', 8, '3:00PM-11:00PM', 'PM')],
+            mostrador: [slot('DANILO', 8, '6:00AM-3:00PM', 'AM'), slot('MICHEL', 8, '3:00PM-11:00PM', 'PM')],
+            bebidas: [slot('', 0, '12:00AM-4:00PM', 'AM'), slot('', 0, '6:00AM-11:00PM', 'INT')],
+            controlador: [slot('GERENTE', 0, '12:00AM-8:00PM', 'INT'), slot('GERENTE', 0, '3:00PM-10:00PM', 'PM')],
+            papas: [slot('', 0, '0:00PM-06:00PM', 'AM'), slot('', 0, '6:00AM-12:00PM', 'PM')],
+            whopper: [
+              slot('', 0, '6:00AM-10:00PM', 'N'),
+              slot('JAIME', 7, '4:00AM-11:00PM', 'INT'),
+              slot('JOSTIN', 7, '4:00PM-11:00PM', 'PM'),
+              slot('JOSUE', 6, '5:00PM-11:00PM', 'PM')
+            ],
+            meza: [slot('MAICOL', 8, '6:00AM-2:00PM', 'AM'), slot('JOSUE', 7, '10:00PM-5:00PM', 'PM')]
+          }
+        ];
+
+        return {
+          title: 'Horario BK-44',
+          weekStart: '2026-12-14',
+          rate: 78,
+          salesBudget: 0,
+          authHours: 490,
+          roster,
+          grid,
+          specialDays: [{}, {}, {}, {}, {}, {}, {}]
+        };
+      }
+
+      let state = loadState();
+      let savedWeeks = loadSavedWeeks();
+      let activeView = 'panel';
+      let selectedDayIdx = 0;
+      let confirmCallback = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.grid && parsed.roster) {
+              if (!Array.isArray(parsed.specialDays)) parsed.specialDays = [{}, {}, {}, {}, {}, {}, {}];
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return createDefaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function loadSavedWeeks() {
+        try {
+          const raw = localStorage.getItem(WEEKS_KEY);
+          if (raw) return JSON.parse(raw) || [];
+        } catch (e) {}
+        return [];
+      }
+
+      function persistSavedWeeks() {
+        try {
+          localStorage.setItem(WEEKS_KEY, JSON.stringify(savedWeeks));
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2300);
+      }
+
+      function openConfirm(title, msg, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-msg').textContent = msg;
+        confirmCallback = onOk;
+        const m = document.getElementById('modal-confirm');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        confirmCallback = null;
+        const m = document.getElementById('modal-confirm');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function formatLempiras(v) {
+        return 'L. ' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function formatTime12h(totalMins) {
+        const mNorm = ((totalMins % 1440) + 1440) % 1440;
+        const h24 = Math.floor(mNorm / 60);
+        const mins = mNorm % 60;
+        const ampm = h24 >= 12 ? 'PM' : 'AM';
+        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        return `${h12}:${String(mins).padStart(2, '0')}${ampm}`;
+      }
+
+      function calcShiftFromStartAndHours(startStr, hours) {
+        if (!startStr) return { time: '', code: 'AM', hours: 0 };
+        const [sh, sm] = startStr.split(':').map(Number);
+        const startMins = sh * 60 + sm;
+        const durMins = Math.round((Number(hours) || 0) * 60);
+        const endMins = startMins + durMins;
+        const timeStr = `${formatTime12h(startMins)}-${formatTime12h(endMins)}`;
+        let code = 'AM';
+        if (sh >= 11 && sh < 14) code = 'INT';
+        else if (sh >= 14) code = 'PM';
+        return { time: timeStr, code, hours: Number(hours) || 0 };
+      }
+
+      function getWeekInfo(startStr) {
+        const base = new Date((startStr || '2026-12-14') + 'T12:00:00');
+        const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const daysInfo = DAYS.map((name, i) => {
+          const d = new Date(base);
+          d.setDate(base.getDate() + i);
+          return { name, dayNum: d.getDate(), month: months[d.getMonth()], year: d.getFullYear() };
+        });
+        const first = daysInfo[0];
+        const last = daysInfo[6];
+        const bannerText = first.month === last.month
+          ? `SEMANA DEL ${first.dayNum} al ${last.dayNum} de ${last.month} de ${last.year}`
+          : `SEMANA DEL ${first.dayNum} de ${first.month} al ${last.dayNum} de ${last.month} de ${last.year}`;
+        return { daysInfo, bannerText };
+      }
+
+      function computeStats() {
+        const empHours = {};
+        const empDaysWorked = {};
+        state.roster.forEach(r => {
+          empHours[r.name] = 0;
+          empDaysWorked[r.name] = 0;
+        });
+
+        const dayTotals = DAYS.map((_, dIdx) => {
+          let totalH = 0;
+          let hoursP = 0;
+          let hoursPT = 0;
+          let filledSlots = 0;
+          const totalSlots = STATIONS.reduce((a, b) => a + b.slots, 0);
+          const workingSet = new Set();
+
+          STATIONS.forEach(st => {
+            state.grid[dIdx][st.id].forEach(cell => {
+              const h = Number(cell.th || 0);
+              const op = (cell.op || '').trim().toUpperCase();
+              if (op || h > 0) filledSlots++;
+              totalH += h;
+              if (op) {
+                if (!workingSet.has(op)) {
+                  empDaysWorked[op] = (empDaysWorked[op] || 0) + 1;
+                }
+                workingSet.add(op);
+              }
+              const emp = state.roster.find(r => r.name.toUpperCase() === op);
+              if (emp) {
+                empHours[emp.name] = (empHours[emp.name] || 0) + h;
+                if (emp.type === 'P') hoursP += h;
+                else hoursPT += h;
+              } else if (h > 0) {
+                hoursPT += h;
+              }
+            });
+          });
+
+          const daySpec = (state.specialDays && state.specialDays[dIdx]) ? state.specialDays[dIdx] : {};
+          const libres = [];
+          const unassigned = [];
+
+          state.roster.forEach(r => {
+            if (r.name === 'GERENTE') return;
+            const upper = r.name.toUpperCase();
+            const isWorking = workingSet.has(upper);
+            const spec = daySpec[upper]; // 'FERIADO' | 'VACACIONES' | 'LIBRE'
+            const isFixedOff = (r.dayOff !== undefined && r.dayOff !== null && r.dayOff !== '' && String(r.dayOff) === String(dIdx));
+
+            if (spec === 'FERIADO') {
+              libres.push(`${r.name} (FER)`);
+            } else if (spec === 'VACACIONES') {
+              libres.push(`${r.name} (VAC)`);
+            } else if (spec === 'LIBRE' || isFixedOff) {
+              libres.push(r.name);
+            } else if (!isWorking) {
+              libres.push(r.name);
+              unassigned.push(r.name);
+            }
+          });
+
+          return { totalH, hoursP, hoursPT, libres, unassigned, daySpec, workingSet, filledSlots, totalSlots };
+        });
+
+        const totalHoursP = dayTotals.reduce((a, b) => a + b.hoursP, 0);
+        const totalHoursPT = dayTotals.reduce((a, b) => a + b.hoursPT, 0);
+        const grandHours = totalHoursP + totalHoursPT;
+
+        return { empHours, empDaysWorked, dayTotals, totalHoursP, totalHoursPT, grandHours };
+      }
+
+      function switchView(view) {
+        activeView = view;
+        const views = {
+          panel: document.getElementById('view-panel'),
+          payroll: document.getElementById('view-payroll'),
+          print: document.getElementById('view-print')
+        };
+        const tabs = {
+          panel: document.getElementById('tab-panel'),
+          payroll: document.getElementById('tab-payroll'),
+          print: document.getElementById('tab-print')
+        };
+
+        Object.keys(views).forEach(k => {
+          if (k === view) {
+            views[k].classList.remove('hidden');
+            tabs[k].className = 'px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-[#FF8732] text-[#502314]';
+          } else {
+            views[k].classList.add('hidden');
+            tabs[k].className = 'px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-amber-100 hover:text-white';
+          }
+        });
+      }
+
+      function checkBuilderWarnings(stats) {
+        const warnEl = document.getElementById('builder-warning');
+        const empName = document.getElementById('builder-emp').value;
+        const empObj = state.roster.find(r => r.name === empName);
+        if (!empObj) {
+          warnEl.classList.add('hidden');
+          return;
+        }
+
+        const msgs = [];
+        const dt = stats.dayTotals[selectedDayIdx];
+        if (dt.workingSet.has(empName.toUpperCase())) {
+          msgs.push(`${empName} ya tiene un turno asignado hoy (${DAYS[selectedDayIdx]}).`);
+        }
+        if (empObj.dayOff !== '' && empObj.dayOff !== undefined && String(empObj.dayOff) === String(selectedDayIdx)) {
+          msgs.push(`Ojo: ${DAYS[selectedDayIdx]} es el día libre asignado de ${empName}.`);
+        }
+        const curH = stats.empHours[empName] || 0;
+        const addH = parseFloat(document.getElementById('builder-hours').value) || 0;
+        if (empObj.type === 'PT' && curH + addH > 44) {
+          msgs.push(`Con estas ${addH}h llegaría a ${curH + addH}h (supera las 44h semanales).`);
+        }
+
+        if (msgs.length > 0) {
+          warnEl.textContent = '⚠ ' + msgs.join(' ');
+          warnEl.className = 'px-3 py-2 rounded-lg text-xs font-semibold border bg-amber-50 border-amber-300 text-amber-900';
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.classList.add('hidden');
+        }
+      }
+
+      function updateBuilderPreview() {
+        const start = document.getElementById('builder-start').value;
+        const hrs = parseFloat(document.getElementById('builder-hours').value) || 0;
+        const calc = calcShiftFromStartAndHours(start, hrs);
+        document.getElementById('builder-auto-preview').textContent = `${calc.time} (${calc.code})`;
+      }
+
+      function syncHoursLockForType(empType) {
+        const hrsInput = document.getElementById('builder-hours');
+        const hrsLabel = document.getElementById('builder-hrs-label');
+        const quickRow = document.getElementById('quick-hrs-row');
+        if (empType === 'P') {
+          hrsInput.value = '8';
+          hrsInput.readOnly = true;
+          hrsInput.classList.add('bg-sky-50', 'text-sky-900', 'cursor-not-allowed');
+          hrsInput.classList.remove('bg-white');
+          hrsLabel.textContent = '4. Horas (8h fijas)';
+          quickRow.classList.add('opacity-40', 'pointer-events-none');
+        } else {
+          hrsInput.readOnly = false;
+          hrsInput.classList.remove('bg-sky-50', 'text-sky-900', 'cursor-not-allowed');
+          hrsInput.classList.add('bg-white');
+          hrsLabel.textContent = '4. Horas (Temporal)';
+          quickRow.classList.remove('opacity-40', 'pointer-events-none');
+        }
+        updateBuilderPreview();
+      }
+
+      function updateBuilderEmpInfo(stats) {
+        const empName = document.getElementById('builder-emp').value;
+        const emp = state.roster.find(r => r.name === empName);
+        if (!emp) return;
+        const hrs = stats.empHours[emp.name] || 0;
+        const stObj = STATIONS.find(s => s.id === emp.defaultStation);
+        document.getElementById('builder-emp-hours-info').textContent =
+          `Acumulado: ${hrs}h • ${stObj ? stObj.name : 'Sin área fija'}`;
+        document.getElementById('builder-emp-type').value = emp.type || 'PT';
+        document.getElementById('builder-dayoff').value = (emp.dayOff !== undefined && emp.dayOff !== null && emp.dayOff !== '') ? String(emp.dayOff) : '';
+        syncHoursLockForType(emp.type || 'PT');
+        checkBuilderWarnings(stats);
+      }
+
+      function renderPanel(daysInfo, stats) {
+        const dayTabs = document.getElementById('panel-day-tabs');
+        dayTabs.innerHTML = daysInfo.map((d, idx) => {
+          const active = idx === selectedDayIdx;
+          const dt = stats.dayTotals[idx];
+          return `
+            <button type="button" data-day="${idx}" class="day-tab-btn px-2 py-2 rounded-lg border text-center transition cursor-pointer ${
+              active
+                ? 'bg-[#502314] text-white border-[#502314] shadow-sm'
+                : 'bg-white text-gray-800 border-gray-200 hover:bg-amber-50'
+            }">
+              <div class="text-xs font-extrabold">${d.name} ${d.dayNum}</div>
+              <div class="text-[10px] ${active ? 'text-amber-200' : 'text-gray-500'}">${dt.totalH} hrs • ${dt.filledSlots}/${dt.totalSlots}</div>
+            </button>
+          `;
+        }).join('');
+
+        dayTabs.querySelectorAll('.day-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedDayIdx = parseInt(btn.getAttribute('data-day'), 10);
+            renderAll();
+          });
+        });
+
+        const curDay = daysInfo[selectedDayIdx];
+        const curDt = stats.dayTotals[selectedDayIdx];
+        document.getElementById('builder-day-title').textContent = `Asignar turno — ${curDay.name} ${curDay.dayNum}`;
+        document.getElementById('day-list-title').textContent = `Turnos asignados — ${curDay.name} ${curDay.dayNum}`;
+        document.getElementById('day-list-total').textContent = `${curDt.totalH} hrs`;
+        document.getElementById('day-coverage-badge').textContent = `${curDt.filledSlots}/${curDt.totalSlots} espacios cubiertos`;
+
+        const empSel = document.getElementById('builder-emp');
+        const prevEmp = empSel.value;
+        empSel.innerHTML = state.roster.map(r => {
+          const hrs = stats.empHours[r.name] || 0;
+          return `<option value="${r.name}">${r.name} (${hrs}h)</option>`;
+        }).join('');
+        if (prevEmp && state.roster.some(r => r.name === prevEmp)) {
+          empSel.value = prevEmp;
+        } else if (state.roster.length > 0) {
+          empSel.value = state.roster[0].name;
+        }
+
+        const stSel = document.getElementById('builder-station');
+        const prevSt = stSel.value;
+        stSel.innerHTML = STATIONS.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        if (prevSt && STATIONS.some(s => s.id === prevSt)) {
+          stSel.value = prevSt;
+        } else {
+          const empObj = state.roster.find(r => r.name === empSel.value);
+          if (empObj && empObj.defaultStation) stSel.value = empObj.defaultStation;
+        }
+
+        updateBuilderEmpInfo(stats);
+        updateBuilderPreview();
+
+        // Day Assigned Shifts List
+        const listEl = document.getElementById('day-assigned-list');
+        const items = [];
+        STATIONS.forEach(st => {
+          state.grid[selectedDayIdx][st.id].forEach((cell, sIdx) => {
+            if (cell.op || cell.th > 0) {
+              items.push({ st, cell, sIdx });
+            }
+          });
+        });
+
+        if (items.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-xs text-gray-400">No hay turnos asignados para este día todavía. Usa el panel de arriba para agregar.</div>`;
+        } else {
+          listEl.innerHTML = items.map(({ st, cell, sIdx }) => `
+            <div class="px-4 py-2 flex items-center justify-between gap-2 hover:bg-slate-50 text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="px-2 py-0.5 rounded font-extrabold text-[10px] border border-gray-400 ${st.hdrCls} shrink-0">${st.name}</span>
+                <span class="font-extrabold text-gray-900 truncate">${cell.op || '(Sin nombre)'}</span>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="font-semibold text-gray-700">${cell.time || '—'}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 font-extrabold text-[#502314]">${cell.th}h</span>
+                ${st.id === 'controlador'
+                  ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">Fijo</span>`
+                  : `<button type="button" data-st="${st.id}" data-slot="${sIdx}" class="btn-edit-slot text-blue-600 hover:text-blue-800 font-bold px-1.5 py-0.5 rounded hover:bg-blue-50 cursor-pointer" title="Cargar en el editor">Editar</button>
+                     <button type="button" data-st="${st.id}" data-slot="${sIdx}" class="btn-remove-slot text-red-600 hover:text-red-800 font-bold px-1.5 py-0.5 rounded hover:bg-red-50 cursor-pointer" title="Quitar turno">&times;</button>`
+                }
+              </div>
+            </div>
+          `).join('');
+
+          listEl.querySelectorAll('.btn-edit-slot').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const stId = btn.getAttribute('data-st');
+              const sIdx = parseInt(btn.getAttribute('data-slot'), 10);
+              const cell = state.grid[selectedDayIdx][stId][sIdx];
+              if (cell.op) document.getElementById('builder-emp').value = cell.op;
+              document.getElementById('builder-station').value = stId;
+              if (cell.th > 0) document.getElementById('builder-hours').value = cell.th;
+              updateBuilderEmpInfo(stats);
+              updateBuilderPreview();
+              showToast(`Cargado ${cell.op || stId} en el editor`);
+            });
+          });
+
+          listEl.querySelectorAll('.btn-remove-slot').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const stId = btn.getAttribute('data-st');
+              const sIdx = parseInt(btn.getAttribute('data-slot'), 10);
+              state.grid[selectedDayIdx][stId][sIdx] = slot('', 0, '', '');
+              saveState();
+              renderAll();
+              showToast('Turno quitado');
+            });
+          });
+        }
+
+        const libres = curDt.libres;
+        document.getElementById('day-libres-banner').innerHTML =
+          `<span class="font-bold">Libres / Feriado / Vacaciones hoy:</span> ${libres.length ? libres.join(', ') : 'Ninguno'}`;
+
+        // Render Unassigned Today Card
+        document.getElementById('unassigned-title').textContent = `Faltan por poner — ${curDay.name} ${curDay.dayNum}`;
+        const unListEl = document.getElementById('unassigned-today-list');
+        const unCountEl = document.getElementById('unassigned-count-badge');
+        unCountEl.textContent = `${curDt.unassigned.length} sin asignar`;
+        document.getElementById('btn-unassigned-count').textContent = curDt.unassigned.length;
+
+        if (curDt.unassigned.length === 0) {
+          unListEl.innerHTML = `<span class="text-xs font-semibold text-emerald-700">✓ Todos los empleados tienen turno o estado asignado hoy.</span>`;
+        } else {
+          unListEl.innerHTML = curDt.unassigned.map(name => `
+            <button type="button" data-emp="${name}" class="pick-unassigned px-2.5 py-1 rounded-md bg-red-50 hover:bg-red-100 border border-red-200 text-red-900 font-bold text-[11px] cursor-pointer transition">
+              + ${name}
+            </button>
+          `).join('');
+          unListEl.querySelectorAll('.pick-unassigned').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const name = btn.getAttribute('data-emp');
+              const empObj = state.roster.find(r => r.name === name);
+              document.getElementById('builder-emp').value = name;
+              if (empObj && empObj.defaultStation) {
+                document.getElementById('builder-station').value = empObj.defaultStation;
+              }
+              updateBuilderEmpInfo(stats);
+              document.getElementById('modal-unassigned').classList.add('hidden');
+              document.getElementById('modal-unassigned').classList.remove('flex');
+              showToast(`${name} seleccionado para asignar`);
+            });
+          });
+        }
+
+        // Render Week Missing Days Summary per Employee
+        const weekSumEl = document.getElementById('unassigned-week-summary');
+        const missingRows = state.roster.filter(r => r.name !== 'GERENTE').map(emp => {
+          const missingDays = [];
+          DAYS.forEach((dName, dIdx) => {
+            const dt = stats.dayTotals[dIdx];
+            const upper = emp.name.toUpperCase();
+            const isWorking = dt.workingSet.has(upper);
+            const spec = dt.daySpec[upper];
+            const isFixedOff = (emp.dayOff !== undefined && emp.dayOff !== '' && String(emp.dayOff) === String(dIdx));
+            if (!isWorking && !spec && !isFixedOff) {
+              missingDays.push({ dIdx, label: dName.slice(0, 3) });
+            }
+          });
+          if (missingDays.length === 0) return '';
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 rounded px-2 py-1 border border-slate-200">
+              <span class="font-bold text-gray-800">${emp.name}</span>
+              <div class="flex flex-wrap gap-1 justify-end">
+                ${missingDays.map(m => `<button type="button" data-day="${m.dIdx}" data-emp="${emp.name}" class="jump-missing px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[10px] cursor-pointer">${m.label}</button>`).join('')}
+              </div>
+            </div>
+          `;
+        }).filter(Boolean);
+
+        weekSumEl.innerHTML = missingRows.length
+          ? missingRows.join('')
+          : `<div class="text-emerald-700 font-semibold">✓ Toda la plantilla está cubierta en la semana.</div>`;
+
+        weekSumEl.querySelectorAll('.jump-missing').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedDayIdx = parseInt(btn.getAttribute('data-day'), 10);
+            const name = btn.getAttribute('data-emp');
+            const empObj = state.roster.find(r => r.name === name);
+            renderAll();
+            document.getElementById('builder-emp').value = name;
+            if (empObj && empObj.defaultStation) {
+              document.getElementById('builder-station').value = empObj.defaultStation;
+            }
+            updateBuilderEmpInfo(computeStats());
+            document.getElementById('modal-unassigned').classList.add('hidden');
+            document.getElementById('modal-unassigned').classList.remove('flex');
+          });
+        });
+      }
+
+      function renderControlPanel(stats) {
+        document.getElementById('input-rate').value = state.rate;
+        document.getElementById('input-sales-budget').value = state.salesBudget;
+        document.getElementById('input-auth-hours').value = state.authHours;
+
+        const tbody = document.getElementById('control-daily-tbody');
+        tbody.innerHTML = DAYS.map((name, i) => {
+          const dt = stats.dayTotals[i];
+          return `
+            <tr>
+              <td class="font-semibold">${name}</td>
+              <td class="text-right font-medium text-sky-800">${dt.hoursP}</td>
+              <td class="text-right font-medium text-emerald-800">${dt.hoursPT}</td>
+              <td class="text-right font-bold">${dt.totalH}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const payP = stats.totalHoursP * state.rate;
+        const payPT = stats.totalHoursPT * state.rate;
+        const totalPay = stats.grandHours * state.rate;
+
+        document.getElementById('control-daily-tfoot').innerHTML = `
+          <tr class="bg-sky-50 font-semibold">
+            <td>Permanentes (P)</td>
+            <td class="text-right">${stats.totalHoursP}</td>
+            <td colspan="2" class="text-right">${formatLempiras(payP)}</td>
+          </tr>
+          <tr class="bg-emerald-50 font-semibold">
+            <td>Temporales (PT)</td>
+            <td class="text-right">${stats.totalHoursPT}</td>
+            <td colspan="2" class="text-right">${formatLempiras(payPT)}</td>
+          </tr>
+          <tr class="bg-[#502314] text-white font-extrabold">
+            <td>Total A Pagar :</td>
+            <td class="text-right">${stats.grandHours}</td>
+            <td colspan="2" class="text-right">${formatLempiras(totalPay)}</td>
+          </tr>
+        `;
+
+        document.getElementById('budget-pay').textContent = formatLempiras(totalPay);
+        document.getElementById('btn-control-summary').textContent = `${stats.grandHours}h • ${formatLempiras(totalPay)}`;
+        const pct = state.salesBudget > 0 ? ((totalPay / state.salesBudget) * 100).toFixed(1) + '%' : '0.0%';
+        document.getElementById('budget-pct').textContent = pct;
+
+        const diff = state.authHours - stats.grandHours;
+        const diffEl = document.getElementById('auth-diff-badge');
+        diffEl.textContent = diff >= 0 ? `(${diff}h disp.)` : `(+${Math.abs(diff)}h exceso)`;
+        diffEl.className = `font-bold ${diff >= 0 ? 'text-emerald-700' : 'text-red-700'}`;
+
+        const empList = document.getElementById('control-employees-list');
+        empList.innerHTML = state.roster.filter(r => r.name !== 'GERENTE').map(emp => {
+          const hrs = stats.empHours[emp.name] || 0;
+          const isP = emp.type === 'P';
+          const bg = isP ? 'bg-sky-100 border-sky-300 text-sky-900' : 'bg-emerald-100 border-emerald-300 text-emerald-900';
+          const warn = (emp.type === 'PT' && hrs > 44) ? 'text-red-700 font-extrabold' : (hrs === 0 ? 'text-gray-400' : 'font-bold');
+          const offLabel = (emp.dayOff !== undefined && emp.dayOff !== null && emp.dayOff !== '') ? DAYS[Number(emp.dayOff)].slice(0, 3) : '';
+          return `
+            <button type="button" data-emp="${emp.name}" class="emp-quick-pick flex items-center justify-between px-2 py-1 rounded border text-[11px] cursor-pointer hover:ring-2 hover:ring-[#FF8732] ${bg}">
+              <span class="font-bold truncate">${emp.name}${offLabel ? ` <span class="text-[9px] font-normal opacity-75">(${offLabel})</span>` : ''}</span>
+              <span class="${warn}">${hrs}h</span>
+            </button>
+          `;
+        }).join('');
+
+        empList.querySelectorAll('.emp-quick-pick').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const name = btn.getAttribute('data-emp');
+            const empObj = state.roster.find(r => r.name === name);
+            document.getElementById('builder-emp').value = name;
+            if (empObj && empObj.defaultStation) {
+              document.getElementById('builder-station').value = empObj.defaultStation;
+            }
+            updateBuilderEmpInfo(stats);
+          });
+        });
+      }
+
+      function renderPayrollView(bannerText, stats) {
+        document.getElementById('payroll-subtitle').textContent = bannerText;
+        document.getElementById('payroll-rate-badge').textContent = formatLempiras(state.rate);
+
+        const tbody = document.getElementById('payroll-tbody');
+        let sumHours = 0;
+        let sumPay = 0;
+
+        tbody.innerHTML = state.roster.filter(r => r.name !== 'GERENTE').map(emp => {
+          const hrs = stats.empHours[emp.name] || 0;
+          const daysW = stats.empDaysWorked[emp.name] || 0;
+          const pay = hrs * state.rate;
+          sumHours += hrs;
+          sumPay += pay;
+
+          const stObj = STATIONS.find(s => s.id === emp.defaultStation);
+          const offStr = (emp.dayOff !== undefined && emp.dayOff !== null && emp.dayOff !== '') ? DAYS[Number(emp.dayOff)] : 'Automático';
+          const statusBadge = hrs === 0
+            ? `<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-semibold text-[10px]">Sin turnos</span>`
+            : (emp.type === 'P'
+              ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">Fijo (Perm.)</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Temporal</span>`);
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-extrabold text-gray-900">${emp.name}</td>
+              <td class="py-2 px-3 text-center">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${emp.type === 'P' ? 'bg-sky-100 text-sky-900' : 'bg-emerald-100 text-emerald-900'}">${emp.type}</span>
+              </td>
+              <td class="py-2 px-3 font-medium text-gray-700">${stObj ? stObj.name : '—'}</td>
+              <td class="py-2 px-3 text-center font-semibold text-gray-600">${offStr}</td>
+              <td class="py-2 px-3 text-center font-bold">${daysW}</td>
+              <td class="py-2 px-3 text-right font-extrabold text-[#502314]">${hrs} h</td>
+              <td class="py-2 px-3 text-right">${statusBadge}</td>
+              <td class="py-2 px-3 text-right font-extrabold text-[#107C41]">${formatLempiras(pay)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('payroll-tfoot').innerHTML = `
+          <tr>
+            <td colspan="5" class="py-2.5 px-3 text-right">TOTAL PLANILLA SEMANAL:</td>
+            <td class="py-2.5 px-2 text-right">${sumHours} h</td>
+            <td></td>
+            <td class="py-2.5 px-3 text-right text-[#107C41]">${formatLempiras(sumPay)}</td>
+          </tr>
+        `;
+
+        // Render vertical cards for narrow/mobile screens (zero horizontal scroll)
+        const cardsEl = document.getElementById('payroll-cards');
+        cardsEl.innerHTML = state.roster.filter(r => r.name !== 'GERENTE').map(emp => {
+          const hrs = stats.empHours[emp.name] || 0;
+          const daysW = stats.empDaysWorked[emp.name] || 0;
+          const pay = hrs * state.rate;
+          const stObj = STATIONS.find(s => s.id === emp.defaultStation);
+          const offStr = (emp.dayOff !== undefined && emp.dayOff !== null && emp.dayOff !== '') ? DAYS[Number(emp.dayOff)].slice(0, 3) : 'Auto';
+          const statusBadge = hrs === 0
+            ? `<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 font-semibold text-[10px]">Sin turnos</span>`
+            : (emp.type === 'P'
+              ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">Fijo (Perm.)</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Temporal</span>`);
+
+          return `
+            <div class="p-3 space-y-1.5 bg-white">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-extrabold text-sm text-gray-900 truncate">${emp.name}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${emp.type === 'P' ? 'bg-sky-100 text-sky-900' : 'bg-emerald-100 text-emerald-900'}">${emp.type === 'P' ? 'Perm.' : 'Temp.'}</span>
+                </div>
+                <span class="font-extrabold text-sm text-[#107C41] shrink-0">${formatLempiras(pay)}</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600">
+                <span>${stObj ? stObj.name : 'Sin área'} • Libre: <b>${offStr}</b></span>
+                <div class="flex items-center gap-2">
+                  <span>${daysW}d • <b class="text-[#502314]">${hrs}h</b></span>
+                  ${statusBadge}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('payroll-cards-total').innerHTML = `
+          <span>TOTAL (${sumHours} hrs):</span>
+          <span class="text-sm text-[#107C41]">${formatLempiras(sumPay)}</span>
+        `;
+      }
+
+      function renderTier(tablePrefix, dayIndices, daysInfo, stats) {
+        const thead = document.getElementById(`${tablePrefix}-thead`);
+        const tbody = document.getElementById(`${tablePrefix}-tbody`);
+        const tfoot = document.getElementById(`${tablePrefix}-tfoot`);
+
+        let row1 = `<tr><th rowspan="2" class="station-label bg-gray-200">Estacion Primaria</th>`;
+        dayIndices.forEach(dIdx => {
+          const d = daysInfo[dIdx];
+          const label = dIdx === 3 ? `${d.dayNum} ${d.name.toUpperCase()}` : `${d.name} <span class="float-right font-normal">${d.dayNum}</span>`;
+          row1 += `<th colspan="4" class="day-header-cell">${label}</th>`;
+        });
+        row1 += `</tr>`;
+
+        let row2 = `<tr>`;
+        dayIndices.forEach(() => {
+          row2 += `<th class="sub-header-cell">Operario</th><th class="sub-header-cell">TH</th><th class="sub-header-cell">Hora</th><th class="sub-header-cell"></th>`;
+        });
+        row2 += `</tr>`;
+        thead.innerHTML = row1 + row2;
+
+        tbody.innerHTML = '';
+        STATIONS.forEach(st => {
+          for (let sIdx = 0; sIdx < st.slots; sIdx++) {
+            const tr = document.createElement('tr');
+            if (sIdx === 0) {
+              const tdSt = document.createElement('td');
+              tdSt.rowSpan = st.slots;
+              tdSt.className = `station-label ${st.hdrCls}`;
+              tdSt.textContent = st.name;
+              tr.appendChild(tdSt);
+            }
+
+            dayIndices.forEach(dIdx => {
+              const cell = state.grid[dIdx][st.id][sIdx];
+
+              const tdOp = document.createElement('td');
+              tdOp.className = `sheet-cell-edit font-semibold text-left ${st.cellCls}`;
+              tdOp.textContent = cell.op;
+              tdOp.addEventListener('click', () => {
+                selectedDayIdx = dIdx;
+                if (cell.op) document.getElementById('builder-emp').value = cell.op;
+                document.getElementById('builder-station').value = st.id;
+                switchView('panel');
+                renderAll();
+              });
+              tr.appendChild(tdOp);
+
+              const tdTh = document.createElement('td');
+              tdTh.className = `text-center font-bold ${st.cellCls}`;
+              tdTh.textContent = cell.th > 0 ? cell.th : '';
+              tr.appendChild(tdTh);
+
+              const tdHora = document.createElement('td');
+              tdHora.className = `text-center font-medium ${st.cellCls}`;
+              tdHora.textContent = cell.time;
+              tr.appendChild(tdHora);
+
+              const tdCode = document.createElement('td');
+              tdCode.className = `text-center font-semibold text-[8.5px] bg-white`;
+              tdCode.textContent = cell.code;
+              tr.appendChild(tdCode);
+            });
+
+            tbody.appendChild(tr);
+          }
+        });
+
+        let footHtml = `<tr class="bg-white font-extrabold text-[10px]"><td class="border-none"></td>`;
+        dayIndices.forEach(dIdx => {
+          const dt = stats.dayTotals[dIdx];
+          footHtml += `
+            <td class="border-none"></td>
+            <td class="border-none"></td>
+            <td class="text-center font-extrabold bg-gray-100">${dt.totalH}</td>
+            <td class="border-none"></td>
+          `;
+        });
+        footHtml += `</tr>`;
+        tfoot.innerHTML = footHtml;
+
+        const libresContainer = document.getElementById(`${tablePrefix}-libres`);
+        libresContainer.innerHTML = '';
+        dayIndices.forEach(dIdx => {
+          const libres = stats.dayTotals[dIdx].libres;
+          const box = document.createElement('div');
+          box.className = 'libres-box flex flex-col justify-between min-h-[76px]';
+          box.innerHTML = `
+            <div class="grid grid-cols-2 border-b border-gray-400">
+              <div class="font-bold px-1.5 py-0.5 border-r border-gray-400">Libres:</div>
+              <div class="px-1.5 py-0.5 font-semibold space-y-0.5">
+                ${libres.length ? libres.map(n => `<div class="border-b border-gray-300 last:border-none">${n}</div>`).join('') : '<div class="text-gray-400">—</div>'}
+              </div>
+            </div>
+            <div class="cdi-badge bg-yellow-400/90 text-[8.5px] font-bold px-1.5 py-0.5 text-center border-t border-gray-400">
+              CDI
+            </div>
+          `;
+          libresContainer.appendChild(box);
+        });
+      }
+
+      function renderRosterModal() {
+        const list = document.getElementById('roster-modal-list');
+        const newStSel = document.getElementById('new-emp-station');
+        newStSel.innerHTML = '<option value="">(Sin área fija)</option>' + STATIONS.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+        list.innerHTML = '';
+        state.roster.forEach((emp, idx) => {
+          const row = document.createElement('div');
+          row.className = 'grid grid-cols-12 gap-2 items-center bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs';
+          row.innerHTML = `
+            <input type="text" value="${emp.name}" class="name-edit col-span-3 border border-transparent hover:border-gray-300 focus:border-amber-500 focus:bg-white bg-transparent rounded px-1.5 py-0.5 font-bold uppercase text-gray-900" />
+            <select class="st-assign col-span-3 border border-gray-300 rounded px-1.5 py-1 text-xs font-medium bg-white">
+              <option value="" ${!emp.defaultStation ? 'selected' : ''}>(Sin área fija)</option>
+              ${STATIONS.map(s => `<option value="${s.id}" ${emp.defaultStation === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+            </select>
+            <select class="type-assign col-span-3 border border-gray-300 rounded px-1.5 py-1 text-xs font-bold bg-white ${emp.type === 'P' ? 'text-sky-800' : 'text-emerald-800'}">
+              <option value="P" ${emp.type === 'P' ? 'selected' : ''}>Permanente (8h)</option>
+              <option value="PT" ${emp.type === 'PT' ? 'selected' : ''}>Temporal</option>
+            </select>
+            <select class="dayoff-assign col-span-2 border border-gray-300 rounded px-1 py-1 text-xs font-medium bg-white">
+              <option value="" ${(emp.dayOff === undefined || emp.dayOff === '' || emp.dayOff === null) ? 'selected' : ''}>Auto</option>
+              ${DAYS.map((d, dI) => `<option value="${dI}" ${String(emp.dayOff) === String(dI) ? 'selected' : ''}>${d.slice(0,3)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn-del-emp col-span-1 text-right text-red-600 hover:text-red-800 font-bold cursor-pointer text-[11px]">Quitar</button>
+          `;
+          row.querySelector('.name-edit').addEventListener('change', e => {
+            const val = e.target.value.trim().toUpperCase();
+            if (val) {
+              emp.name = val;
+              saveState();
+              renderAll();
+            }
+          });
+          row.querySelector('.st-assign').addEventListener('change', e => {
+            emp.defaultStation = e.target.value;
+            saveState();
+            renderAll();
+          });
+          row.querySelector('.type-assign').addEventListener('change', e => {
+            emp.type = e.target.value;
+            saveState();
+            renderRosterModal();
+            renderAll();
+          });
+          row.querySelector('.dayoff-assign').addEventListener('change', e => {
+            emp.dayOff = e.target.value;
+            saveState();
+            renderAll();
+          });
+          row.querySelector('.btn-del-emp').addEventListener('click', () => {
+            const removed = emp.name;
+            state.roster.splice(idx, 1);
+            saveState();
+            renderRosterModal();
+            renderAll();
+            showToast(`${removed} quitado de la lista`);
+          });
+          list.appendChild(row);
+        });
+      }
+
+      function renderWeeksModal() {
+        const list = document.getElementById('saved-weeks-list');
+        if (savedWeeks.length === 0) {
+          list.innerHTML = `<div class="text-gray-400 text-center py-4">Aún no has guardado semanas. Usa "Guardar Semana" en el panel principal.</div>`;
+          return;
+        }
+        list.innerHTML = '';
+        savedWeeks.forEach((wk, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 bg-slate-50 border border-gray-200 rounded px-2.5 py-2';
+          row.innerHTML = `
+            <div>
+              <div class="font-bold text-gray-900">${wk.label}</div>
+              <div class="text-[10px] text-gray-500">Guardado: ${wk.savedAt}</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="btn-load-wk px-2 py-1 rounded bg-[#502314] text-white font-bold text-[11px] cursor-pointer">Cargar</button>
+              <button type="button" class="btn-del-wk text-red-600 hover:text-red-800 font-bold px-1 cursor-pointer">&times;</button>
+            </div>
+          `;
+          row.querySelector('.btn-load-wk').addEventListener('click', () => {
+            state = JSON.parse(JSON.stringify(wk.data));
+            saveState();
+            document.getElementById('modal-weeks').classList.add('hidden');
+            document.getElementById('modal-weeks').classList.remove('flex');
+            renderAll();
+            showToast(`Cargada: ${wk.label}`);
+          });
+          row.querySelector('.btn-del-wk').addEventListener('click', () => {
+            savedWeeks.splice(idx, 1);
+            persistSavedWeeks();
+            renderWeeksModal();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      function renderAll() {
+        const { daysInfo, bannerText } = getWeekInfo(state.weekStart);
+        document.getElementById('input-title').value = state.title;
+        document.getElementById('input-week-start').value = state.weekStart;
+        document.getElementById('panel-week-label').textContent = bannerText;
+        document.getElementById('sheet-title-display').textContent = state.title;
+        document.getElementById('week-banner').textContent = bannerText;
+
+        const stats = computeStats();
+        document.getElementById('sheet-weekly-hours').textContent = stats.grandHours;
+
+        renderPanel(daysInfo, stats);
+        renderControlPanel(stats);
+        renderPayrollView(bannerText, stats);
+        renderTier('tier1', [0, 1, 2, 3], daysInfo, stats);
+        renderTier('tier2', [4, 5, 6], daysInfo, stats);
+      }
+
+      let currentCopyText = '';
+      let currentRawExportText = '';
+      let currentExportFilename = 'archivo.csv';
+      let currentExportMime = 'text/csv';
+
+      function openExportModal(title, filename, mimeType, csvOrJsonText, tsvCopyText) {
+        document.getElementById('export-modal-title').textContent = title;
+        document.getElementById('export-preview-text').value = tsvCopyText || csvOrJsonText;
+        currentCopyText = tsvCopyText || csvOrJsonText;
+        currentRawExportText = csvOrJsonText;
+        currentExportFilename = filename;
+        currentExportMime = mimeType;
+
+        const dlLink = document.getElementById('btn-download-data-uri');
+        dlLink.setAttribute('download', filename);
+        try {
+          const b64 = btoa(unescape(encodeURIComponent(csvOrJsonText)));
+          dlLink.setAttribute('href', `data:${mimeType};base64,${b64}`);
+        } catch (e) {
+          dlLink.setAttribute('href', `data:${mimeType};charset=utf-8,` + encodeURIComponent(csvOrJsonText));
+        }
+
+        const m = document.getElementById('modal-export');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      document.getElementById('btn-share-export').addEventListener('click', async () => {
+        try {
+          if (navigator.share) {
+            const file = new File([currentRawExportText], currentExportFilename, { type: currentExportMime });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: currentExportFilename });
+              return;
+            }
+          }
+          showToast('Usa "Copiar tabla" para pegarlo en Excel o Sheets');
+        } catch (e) {
+          showToast('Usa "Copiar tabla" para pegarlo en Excel o Sheets');
+        }
+      });
+
+      document.getElementById('btn-close-export-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-export');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('btn-copy-export').addEventListener('click', () => {
+        const ta = document.getElementById('export-preview-text');
+        ta.select();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(currentCopyText).catch(() => document.execCommand('copy'));
+          } else {
+            document.execCommand('copy');
+          }
+          showToast('Copiado — ya puedes pegarlo en Excel o Sheets');
+        } catch (e) {
+          showToast('Selecciona el texto y presiona Copiar');
+        }
+      });
+
+      function exportCSV() {
+        const { daysInfo } = getWeekInfo(state.weekStart);
+        const rows = [['Estacion', 'Dia', 'Fecha', 'Operario', 'TH', 'Hora', 'Turno']];
+        DAYS.forEach((_, dIdx) => {
+          const d = daysInfo[dIdx];
+          STATIONS.forEach(st => {
+            state.grid[dIdx][st.id].forEach(c => {
+              rows.push([st.name, d.name, `${d.dayNum}/${d.month}`, c.op, c.th, c.time, c.code]);
+            });
+          });
+        });
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const tsv = rows.map(r => r.join('\t')).join('\n');
+        openExportModal('Exportar Horario para Excel (.csv)', `Horario_BK44_${state.weekStart}.csv`, 'text/csv', csv, tsv);
+      }
+
+      function exportPayrollCSV() {
+        const stats = computeStats();
+        const rows = [['Empleado', 'Tipo', 'Area Fija', 'Dia Libre', 'Dias Trabajados', 'Total Horas', 'Pago Estimado (L)']];
+        state.roster.filter(r => r.name !== 'GERENTE').forEach(emp => {
+          const hrs = stats.empHours[emp.name] || 0;
+          const daysW = stats.empDaysWorked[emp.name] || 0;
+          const stObj = STATIONS.find(s => s.id === emp.defaultStation);
+          const offStr = (emp.dayOff !== undefined && emp.dayOff !== null && emp.dayOff !== '') ? DAYS[Number(emp.dayOff)] : 'Automatico';
+          rows.push([emp.name, emp.type, stObj ? stObj.name : '-', offStr, daysW, hrs, (hrs * state.rate).toFixed(2)]);
+        });
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const tsv = rows.map(r => r.join('\t')).join('\n');
+        openExportModal('Exportar Planilla para Excel (.csv)', `Planilla_BK44_${state.weekStart}.csv`, 'text/csv', csv, tsv);
+      }
+
+      // Event Listeners
+      document.getElementById('tab-panel').addEventListener('click', () => switchView('panel'));
+      document.getElementById('tab-payroll').addEventListener('click', () => switchView('payroll'));
+      document.getElementById('tab-print').addEventListener('click', () => switchView('print'));
+      document.getElementById('btn-open-unassigned-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-unassigned');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+      document.getElementById('btn-close-unassigned-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-unassigned');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('btn-open-control-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-control');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+      document.getElementById('btn-close-control-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-control');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('btn-go-print-view').addEventListener('click', () => {
+        const m = document.getElementById('modal-control');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        switchView('print');
+      });
+      document.getElementById('btn-back-to-panel').addEventListener('click', () => switchView('panel'));
+
+      let generatedPdfDataUri = '';
+      let generatedPdfBlob = null;
+      let generatedPngBlob = null;
+
+      document.getElementById('btn-close-pdf-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-pdf');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('btn-native-print').addEventListener('click', () => {
+        const m = document.getElementById('modal-pdf');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        switchView('print');
+        setTimeout(() => {
+          try { window.print(); } catch (e) { showToast('Usa Compartir o Descargar PDF'); }
+        }, 150);
+      });
+
+      document.getElementById('btn-share-pdf').addEventListener('click', async () => {
+        try {
+          if (navigator.share && generatedPdfBlob) {
+            const pdfFile = new File([generatedPdfBlob], `Horario_BK44_${state.weekStart}.pdf`, { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+              await navigator.share({ files: [pdfFile], title: state.title });
+              return;
+            }
+          }
+          if (navigator.share && generatedPngBlob) {
+            const file = new File([generatedPngBlob], `Horario_BK44_${state.weekStart}.png`, { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: state.title });
+              return;
+            }
+          }
+          if (navigator.share) {
+            await navigator.share({ title: state.title, text: `Horario ${state.title} (${state.weekStart})` });
+            return;
+          }
+          showToast('Mantén presionada la imagen para guardarla o usa Descargar PDF');
+        } catch (e) {
+          showToast('Mantén presionada la imagen arriba para guardarla en tu galería');
+        }
+      });
+
+      async function captureElementToPdfModal(targetEl, modalTitle, filePrefix, containerToReveal) {
+        const modal = document.getElementById('modal-pdf');
+        const statusEl = document.getElementById('pdf-status-text');
+        const imgEl = document.getElementById('pdf-preview-img');
+        const dlBtn = document.getElementById('btn-download-pdf');
+
+        modal.querySelector('h3').textContent = modalTitle;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        statusEl.textContent = 'Generando imagen y PDF...';
+        imgEl.src = '';
+
+        const wasHidden = containerToReveal && containerToReveal.classList.contains('hidden');
+        if (wasHidden) containerToReveal.classList.remove('hidden');
+
+        try {
+          if (typeof html2canvas === 'function') {
+            const canvas = await html2canvas(targetEl, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+            const imgData = canvas.toDataURL('image/png');
+            imgEl.src = imgData;
+            canvas.toBlob(b => { generatedPngBlob = b; }, 'image/png');
+
+            if (window.jspdf && window.jspdf.jsPDF) {
+              const { jsPDF } = window.jspdf;
+              const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+              const pageW = pdf.internal.pageSize.getWidth() - 10;
+              const pageH = (canvas.height * pageW) / canvas.width;
+              pdf.addImage(imgData, 'PNG', 5, 5, pageW, Math.min(pageH, 268));
+              generatedPdfDataUri = pdf.output('datauristring');
+              generatedPdfBlob = pdf.output('blob');
+              dlBtn.setAttribute('href', generatedPdfDataUri);
+              dlBtn.setAttribute('download', `${filePrefix}_${state.weekStart}.pdf`);
+            }
+            statusEl.textContent = 'Listo: toca "Compartir / Enviar" para mandarlo por WhatsApp, o mantén presionada la imagen para guardarla.';
+          } else {
+            statusEl.textContent = 'Usa "Imprimir (Navegador)" para guardar como PDF.';
+          }
+        } catch (err) {
+          statusEl.textContent = 'Usa "Imprimir (Navegador)" para guardar como PDF.';
+        } finally {
+          if (wasHidden) containerToReveal.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('btn-print').addEventListener('click', () => {
+        captureElementToPdfModal(
+          document.getElementById('bk-sheet'),
+          'Horario BK-44 listo para Enviar o Imprimir',
+          'Horario_BK44',
+          document.getElementById('view-print')
+        );
+      });
+
+      document.getElementById('btn-payroll-img').addEventListener('click', () => {
+        captureElementToPdfModal(
+          document.getElementById('payroll-capture-card'),
+          'Planilla y Horas lista para Enviar',
+          'Planilla_BK44',
+          document.getElementById('view-payroll')
+        );
+      });
+
+      document.getElementById('btn-control-img').addEventListener('click', async () => {
+        const ctrlModal = document.getElementById('modal-control');
+        const captureTarget = document.getElementById('control-capture-area');
+        await captureElementToPdfModal(
+          captureTarget,
+          'Control de Horas y Pago listo para Enviar',
+          'Control_Horas_BK44',
+          null
+        );
+        ctrlModal.classList.add('hidden');
+        ctrlModal.classList.remove('flex');
+      });
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-export-payroll-csv').addEventListener('click', exportPayrollCSV);
+
+      document.getElementById('input-title').addEventListener('input', e => {
+        state.title = e.target.value;
+        saveState();
+        document.getElementById('sheet-title-display').textContent = state.title;
+      });
+
+      document.getElementById('input-week-start').addEventListener('change', e => {
+        state.weekStart = e.target.value || '2026-12-14';
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('input-rate').addEventListener('change', e => {
+        state.rate = Math.max(0, parseFloat(e.target.value) || 0);
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('input-sales-budget').addEventListener('input', e => {
+        state.salesBudget = Math.max(0, parseFloat(e.target.value) || 0);
+        saveState();
+        renderControlPanel(computeStats());
+      });
+
+      document.getElementById('input-auth-hours').addEventListener('input', e => {
+        state.authHours = Math.max(0, parseFloat(e.target.value) || 0);
+        saveState();
+        renderControlPanel(computeStats());
+      });
+
+      // Builder Events
+      document.getElementById('builder-emp').addEventListener('change', e => {
+        const empObj = state.roster.find(r => r.name === e.target.value);
+        if (empObj && empObj.defaultStation) {
+          document.getElementById('builder-station').value = empObj.defaultStation;
+        }
+        updateBuilderEmpInfo(computeStats());
+      });
+
+      document.getElementById('builder-start').addEventListener('input', updateBuilderPreview);
+      document.getElementById('builder-hours').addEventListener('input', () => {
+        updateBuilderPreview();
+        checkBuilderWarnings(computeStats());
+      });
+
+      document.querySelectorAll('.quick-start-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('builder-start').value = btn.getAttribute('data-start');
+          updateBuilderPreview();
+        });
+      });
+
+      document.querySelectorAll('.quick-hrs-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('builder-hours').value = btn.getAttribute('data-hrs');
+          updateBuilderPreview();
+          checkBuilderWarnings(computeStats());
+        });
+      });
+
+      document.getElementById('builder-emp-type').addEventListener('change', e => {
+        const empName = document.getElementById('builder-emp').value;
+        const empObj = state.roster.find(r => r.name === empName);
+        if (!empObj) return;
+        empObj.type = e.target.value;
+        saveState();
+        renderAll();
+        showToast(`${empName} ahora es ${empObj.type === 'P' ? 'Permanente (8h fijas)' : 'Temporal (horas editables)'}`);
+      });
+
+      document.getElementById('builder-dayoff').addEventListener('change', e => {
+        const empName = document.getElementById('builder-emp').value;
+        const empObj = state.roster.find(r => r.name === empName);
+        if (!empObj) return;
+        empObj.dayOff = e.target.value;
+        saveState();
+        renderAll();
+        showToast(empObj.dayOff !== '' ? `Día libre de ${empName}: ${DAYS[Number(empObj.dayOff)]}` : `Día libre de ${empName} en automático`);
+      });
+
+      document.getElementById('btn-save-emp-area').addEventListener('click', () => {
+        const empName = document.getElementById('builder-emp').value;
+        const stId = document.getElementById('builder-station').value;
+        const empObj = state.roster.find(r => r.name === empName);
+        if (!empObj) return;
+        empObj.defaultStation = stId;
+        saveState();
+        updateBuilderEmpInfo(computeStats());
+        const stObj = STATIONS.find(s => s.id === stId);
+        showToast(`${empName} guardado en ${stObj ? stObj.name : stId}`);
+      });
+
+      document.getElementById('btn-clear-emp-area').addEventListener('click', () => {
+        const empName = document.getElementById('builder-emp').value;
+        const empObj = state.roster.find(r => r.name === empName);
+        if (!empObj) return;
+        empObj.defaultStation = '';
+        saveState();
+        updateBuilderEmpInfo(computeStats());
+        showToast(`Se quitó el área fija de ${empName}`);
+      });
+
+      function setSpecialDayStatus(statusType, labelText) {
+        const empName = document.getElementById('builder-emp').value;
+        if (!empName) return;
+        if (!Array.isArray(state.specialDays)) state.specialDays = [{}, {}, {}, {}, {}, {}, {}];
+        // Remove any shift for this employee on selectedDayIdx
+        STATIONS.forEach(st => {
+          state.grid[selectedDayIdx][st.id].forEach((c, idx) => {
+            if (c.op.toUpperCase() === empName.toUpperCase()) {
+              state.grid[selectedDayIdx][st.id][idx] = slot('', 0, '', '');
+            }
+          });
+        });
+        state.specialDays[selectedDayIdx][empName.toUpperCase()] = statusType;
+        if (statusType === 'LIBRE') {
+          const empObj = state.roster.find(r => r.name === empName);
+          if (empObj) empObj.dayOff = String(selectedDayIdx);
+        }
+        saveState();
+        renderAll();
+        showToast(`${empName} marcado en ${labelText} el ${DAYS[selectedDayIdx]}`);
+      }
+
+      document.getElementById('btn-mark-free-today').addEventListener('click', () => setSpecialDayStatus('LIBRE', 'LIBRE'));
+      document.getElementById('btn-mark-holiday-today').addEventListener('click', () => setSpecialDayStatus('FERIADO', 'FERIADO'));
+      document.getElementById('btn-mark-vacation-today').addEventListener('click', () => setSpecialDayStatus('VACACIONES', 'VACACIONES'));
+
+      document.getElementById('btn-open-week-modal').addEventListener('click', () => {
+        const empName = document.getElementById('builder-emp').value;
+        const stationId = document.getElementById('builder-station').value;
+        const start = document.getElementById('builder-start').value;
+        const hrs = parseFloat(document.getElementById('builder-hours').value) || 0;
+        const calc = calcShiftFromStartAndHours(start, hrs);
+        const stObj = STATIONS.find(x => x.id === stationId);
+        const empObj = state.roster.find(r => r.name === empName);
+
+        document.getElementById('apply-week-summary').innerHTML = `
+          <div><span class="font-bold">Empleado:</span> ${empName}</div>
+          <div><span class="font-bold">Área:</span> ${stObj ? stObj.name : stationId}</div>
+          <div><span class="font-bold">Horario:</span> ${calc.time} (${calc.hours}h — ${calc.code})</div>
+        `;
+        const curOff = (empObj && empObj.dayOff !== undefined && empObj.dayOff !== null && empObj.dayOff !== '') ? String(empObj.dayOff) : '0';
+        document.getElementById('apply-week-dayoff').value = curOff;
+
+        const m = document.getElementById('modal-apply-week');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+
+      function closeApplyWeekModal() {
+        const m = document.getElementById('modal-apply-week');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      document.getElementById('btn-close-apply-week').addEventListener('click', closeApplyWeekModal);
+      document.getElementById('btn-cancel-apply-week').addEventListener('click', closeApplyWeekModal);
+
+      document.getElementById('btn-confirm-apply-week').addEventListener('click', () => {
+        const empName = document.getElementById('builder-emp').value;
+        const stationId = document.getElementById('builder-station').value;
+        const start = document.getElementById('builder-start').value;
+        const hrs = parseFloat(document.getElementById('builder-hours').value) || 0;
+        const calc = calcShiftFromStartAndHours(start, hrs);
+        const dayOffVal = document.getElementById('apply-week-dayoff').value;
+
+        const empObj = state.roster.find(r => r.name === empName);
+        if (empObj) empObj.dayOff = dayOffVal;
+
+        if (!Array.isArray(state.specialDays)) state.specialDays = [{}, {}, {}, {}, {}, {}, {}];
+
+        let assignedCount = 0;
+        DAYS.forEach((_, dIdx) => {
+          // First remove any previous shift of this employee on dIdx across all stations
+          STATIONS.forEach(st => {
+            state.grid[dIdx][st.id].forEach((c, cIdx) => {
+              if (c.op.toUpperCase() === empName.toUpperCase()) {
+                state.grid[dIdx][st.id][cIdx] = slot('', 0, '', '');
+              }
+            });
+          });
+
+          if (dayOffVal !== '' && Number(dayOffVal) === dIdx) {
+            state.specialDays[dIdx][empName.toUpperCase()] = 'LIBRE';
+            return;
+          }
+
+          delete state.specialDays[dIdx][empName.toUpperCase()];
+          const slots = state.grid[dIdx][stationId];
+          const emptyIdx = slots.findIndex(c => !c.op);
+          if (emptyIdx !== -1) {
+            slots[emptyIdx] = slot(empName, calc.hours, calc.time, calc.code);
+            assignedCount++;
+          }
+        });
+
+        saveState();
+        closeApplyWeekModal();
+        renderAll();
+        const offText = dayOffVal !== '' ? ` (Libre: ${DAYS[Number(dayOffVal)]})` : '';
+        showToast(`${empName} asignado ${assignedCount} días${offText}`);
+      });
+
+      document.getElementById('builder-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const empName = document.getElementById('builder-emp').value;
+        const stationId = document.getElementById('builder-station').value;
+        const start = document.getElementById('builder-start').value;
+        const hrs = parseFloat(document.getElementById('builder-hours').value) || 0;
+        const calc = calcShiftFromStartAndHours(start, hrs);
+
+        const slots = state.grid[selectedDayIdx][stationId];
+        let idx = slots.findIndex(s => s.op.toUpperCase() === empName.toUpperCase());
+        if (idx === -1) idx = slots.findIndex(s => !s.op);
+        if (idx === -1) {
+          showToast('Esa estación ya tiene todos sus espacios llenos hoy');
+          return;
+        }
+
+        slots[idx] = slot(empName, calc.hours, calc.time, calc.code);
+        if (state.specialDays && state.specialDays[selectedDayIdx]) {
+          delete state.specialDays[selectedDayIdx][empName.toUpperCase()];
+        }
+        saveState();
+        renderAll();
+        showToast(`${empName} asignado (${calc.time})`);
+      });
+
+      document.getElementById('btn-clear-day').addEventListener('click', () => {
+        openConfirm('Limpiar día', `¿Quitar todos los turnos de ${DAYS[selectedDayIdx]}?`, () => {
+          if (state.specialDays) state.specialDays[selectedDayIdx] = {};
+          STATIONS.forEach(st => {
+            if (st.id === 'controlador') return; // Gerentes en Controlador son fijos
+            state.grid[selectedDayIdx][st.id] = Array.from({ length: st.slots }, () => slot('', 0, '', ''));
+          });
+          saveState();
+          renderAll();
+          showToast(`Turnos de ${DAYS[selectedDayIdx]} limpiados`);
+        });
+      });
+
+      document.getElementById('btn-new-week').addEventListener('click', () => {
+        openConfirm('Nuevo Horario', 'Se limpiarán los turnos de la semana actual, manteniendo tus empleados, áreas fijas y días libres guardados.', () => {
+          state.specialDays = [{}, {}, {}, {}, {}, {}, {}];
+          DAYS.forEach((_, dIdx) => {
+            STATIONS.forEach(st => {
+              if (st.id === 'controlador') return; // Gerentes en Controlador son fijos
+              state.grid[dIdx][st.id] = Array.from({ length: st.slots }, () => slot('', 0, '', ''));
+            });
+          });
+          saveState();
+          renderAll();
+          showToast('Nuevo horario listo');
+        });
+      });
+
+      document.getElementById('btn-copy-prev-day').addEventListener('click', () => {
+        if (selectedDayIdx === 0) {
+          showToast('Ya estás en Lunes (primer día)');
+          return;
+        }
+        state.grid[selectedDayIdx] = JSON.parse(JSON.stringify(state.grid[selectedDayIdx - 1]));
+        saveState();
+        renderAll();
+        showToast(`Turnos copiados desde ${DAYS[selectedDayIdx - 1]}`);
+      });
+
+      document.getElementById('btn-reset-data').addEventListener('click', () => {
+        openConfirm('Restaurar ejemplo', '¿Restaurar la plantilla inicial de Burger King BK-44?', () => {
+          state = createDefaultState();
+          saveState();
+          renderAll();
+          showToast('Horario BK-44 restaurado');
+        });
+      });
+
+      // Save Week Snapshot
+      document.getElementById('btn-save-week-snap').addEventListener('click', () => {
+        const { bannerText } = getWeekInfo(state.weekStart);
+        const nowStr = new Date().toLocaleString('es-HN', { dateStyle: 'short', timeStyle: 'short' });
+        savedWeeks.unshift({
+          label: `${state.title} — ${bannerText}`,
+          savedAt: nowStr,
+          data: JSON.parse(JSON.stringify(state))
+        });
+        if (savedWeeks.length > 15) savedWeeks.pop();
+        persistSavedWeeks();
+        showToast('Semana guardada en el historial');
+      });
+
+      // Roster Modal
+      document.getElementById('btn-manage-roster').addEventListener('click', () => {
+        renderRosterModal();
+        const m = document.getElementById('modal-roster');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+      document.getElementById('btn-close-roster-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-roster');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('form-add-emp').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('new-emp-name').value.trim().toUpperCase();
+        const defaultStation = document.getElementById('new-emp-station').value;
+        const type = document.getElementById('new-emp-type').value;
+        if (!name) return;
+        if (!state.roster.some(r => r.name === name)) {
+          state.roster.push({ name, type, defaultStation, dayOff: '' });
+          saveState();
+          renderRosterModal();
+          renderAll();
+        }
+        document.getElementById('new-emp-name').value = '';
+      });
+
+      // Weeks & Backup Modal
+      document.getElementById('btn-weeks-modal').addEventListener('click', () => {
+        renderWeeksModal();
+        const m = document.getElementById('modal-weeks');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+      document.getElementById('btn-close-weeks-modal').addEventListener('click', () => {
+        const m = document.getElementById('modal-weeks');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const payload = JSON.stringify({ state, savedWeeks }, null, 2);
+        document.getElementById('modal-weeks').classList.add('hidden');
+        document.getElementById('modal-weeks').classList.remove('flex');
+        openExportModal('Respaldo Completo (.json)', `Respaldo_BK44_${state.weekStart}.json`, 'application/json', payload, payload);
+      });
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed.state && parsed.state.grid && parsed.state.roster) {
+              state = parsed.state;
+              if (Array.isArray(parsed.savedWeeks)) {
+                savedWeeks = parsed.savedWeeks;
+                persistSavedWeeks();
+              }
+              saveState();
+              renderWeeksModal();
+              renderAll();
+              showToast('Respaldo cargado correctamente');
+            }
+          } catch (err) {
+            showToast('Archivo de respaldo inválido');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Confirm Modal
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
+```
